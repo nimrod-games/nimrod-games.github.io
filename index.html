@@ -3815,7 +3815,7 @@ function peerHouse(x,z,name,W=HW,D=HD){const g=new THREE.Group(),wall=M_({map:pl
 function peerHouseSign(g,name){if(g.userData.sign)g.remove(g.userData.sign);const bm=textBoard('הבית של '+String(name||'שחקן').slice(0,14),'🔒 רק הבעלים נכנסים','#5a3e2a',2.4,.8),e=mc(0x5a3e2a);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.8,2.4),[bm,e,e,e,e,e]);s.position.set((g.userData.W||HW)/2+.1,FL+2.6,0);g.add(s);g.userData.sign=s;g.userData.name=name}
 function peerHouseDrop(E){for(const g of (E.extra||[])){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}E.extra=[];E.extraKey='';if(!E.home)return;scene.remove(E.home);const i=colliders.indexOf(E.home.userData.col);if(i>=0)colliders.splice(i,1);E.home=null}
-function peerHouseTick(E,nm){const s=E.s;if(!s||typeof s.hx!=='number'||typeof s.hz!=='number'||!isFinite(s.hx)||!isFinite(s.hz)){peerHouseDrop(E);return}
+function peerHouseTick(E,nm){if(String(E.by||'').startsWith('n:')){peerHouseDrop(E);return}const s=E.s;if(!s||typeof s.hx!=='number'||typeof s.hz!=='number'||!isFinite(s.hx)||!isFinite(s.hz)){peerHouseDrop(E);return}
   const same=Math.abs(s.hx-HX)<1&&Math.abs(s.hz-HZ)<1;if(same){peerHouseDrop(E);return}
   if(E.home&&(Math.abs(E.home.position.x-s.hx)>.5||Math.abs(E.home.position.z-s.hz)>.5))peerHouseDrop(E);
   if(!E.home)E.home=peerHouse(s.hx,s.hz,nm);else if(E.home.userData.name!==nm)peerHouseSign(E.home,nm);E.home.visible=Math.hypot(s.hx-player.x,s.hz-player.z)<900;
@@ -3851,16 +3851,16 @@ function mpTick(dt){for(const [,E] of MP.ents){const s=E.s;if(!s)continue;const 
   room.onPeers(ch=>mpSync(ch.peers),()=>{for(const [,E] of MP.ents)mpDrop(E);MP.ents.clear();mpBadge()});setInterval(mpSend,100);
   let lt=performance.now();const loop=now=>{const dt=Math.min(.1,(now-lt)/1000);lt=now;mpTick(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}catch(e){}})();
 // ===================== play with friends without a Claude account (room code over a free public relay) =====================
-const NET={c:null,code:null,id:Math.random().toString(36).slice(2,10),name:'',peers:new Map(),last:'',lastT:0,brokers:['wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],bi:0,loop:false};
+const NET={c:null,code:null,id:(()=>{try{let v=localStorage.getItem('mishor-player-id');if(!v||!/^[a-z0-9]{6,12}$/.test(v)){v=Math.random().toString(36).slice(2,10);localStorage.setItem('mishor-player-id',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})(),name:'',peers:new Map(),last:'',lastT:0,brokers:['wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],bi:0,loop:false};
 try{NET.name=localStorage.getItem('mishor-nick')||''}catch(e){}
 function netAvailable(){return !(window.claude&&typeof claude.use==='function')&&/^https?:$/.test(location.protocol)}
 function netLoadLib(){return new Promise((res,rej)=>{if(window.mqtt)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
 function netClean(s,n){return String(s||'').replace(/[<>&"'\u0000-\u001f]/g,'').slice(0,n)}
 async function netJoin(code){code=String(code).replace(/[^a-z0-9]/gi,'').slice(0,16);if(!code)return;NET.code=code;try{await netLoadLib()}catch(e){toast('אין חיבור לאינטרנט לשרת החברים');return}
   if(NET.c){try{NET.c.end(true)}catch(e){}}const topic='mishor-haadama-v1/'+code+'/p/',url=NET.brokers[NET.bi%NET.brokers.length];
-  const c=mqtt.connect(url,{clientId:'mh_'+NET.id,connectTimeout:7000,reconnectPeriod:3000,will:{topic:topic+NET.id,payload:'{"bye":1}',qos:0,retain:false}});NET.c=c;let ok=false;
-  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');netStatus();if(!NET.said){NET.said=1;toast('מחובר לעולם! כל מי שמשחק עכשיו רואה אותך')}});
-  c.on('message',(t,m)=>{if(!t.startsWith(topic)){if(t.endsWith('/c')){try{const d=JSON.parse(m.toString());if(d&&d.id&&d.id!==NET.id)chatIncoming('n_'+String(d.id).slice(0,20),d.n,d.t,d.col)}catch(e){}}return}const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
+  const c=mqtt.connect(url,{clientId:'mh_'+NET.id+'_'+Math.random().toString(36).slice(2,6),connectTimeout:7000,reconnectPeriod:3000,will:{topic:topic+NET.id,payload:'{"bye":1}',qos:0,retain:false}});NET.c=c;let ok=false;
+  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');c.subscribe('mishor-haadama-v1/'+code+'/h/+');setTimeout(()=>khPublish(true),500);netStatus();if(!NET.said){NET.said=1;toast('מחובר לעולם! כל מי שמשחק עכשיו רואה אותך')}});
+  c.on('message',(t,m)=>{if(!t.startsWith(topic)){{const hp='mishor-haadama-v1/'+code+'/h/';if(t.startsWith(hp)){const hid=t.slice(hp.length).slice(0,20);if(hid!==NET.id){try{khSet(hid,JSON.parse(m.toString()))}catch(e){}}return}}if(t.endsWith('/c')){try{const d=JSON.parse(m.toString());if(d&&d.id&&d.id!==NET.id)chatIncoming('n_'+String(d.id).slice(0,20),d.n,d.t,d.col)}catch(e){}}return}const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
     if(typeof d.x!=='number'||typeof d.z!=='number')return;NET.peers.set(id,{d:{x:+d.x,y:+d.y||0,z:+d.z,yaw:+d.yaw||0,hx:typeof d.hx==='number'?d.hx:null,hz:typeof d.hz==='number'?d.hz:null,hs:Array.isArray(d.hs)?d.hs.slice(0,8):null,col:netClean(d.col,7),car:d.car&&typeof d.car==='object'?{m:netClean(d.car.m,20),kind:netClean(d.car.kind,20),col:+d.car.col||0,x:+d.car.x,z:+d.car.z,yaw:+d.car.yaw||0}:null},n:netClean(d.n,16),t:Date.now()});netFeed()});
   c.on('error',()=>{});c.on('close',()=>netStatus());setTimeout(()=>{if(!ok&&NET.c===c){NET.bi++;netJoin(code)}},8000);
   if(!NET.loop){NET.loop=true;setInterval(netSend,120);setInterval(()=>{const now=Date.now();let ch=false;for(const [k,p] of NET.peers)if(now-p.t>6000){NET.peers.delete(k);ch=true}if(ch)netFeed()},1000);
@@ -3880,6 +3880,20 @@ function openFriends(){openPanel('use');panelMode='friends';cookTEl.textContent=
   document.getElementById('fGo').onclick=()=>{NET.name=netClean(N.value,16).trim();try{localStorage.setItem('mishor-nick',NET.name)}catch(e){}NET.last='';closeCook();toast(NET.name?`שלום ${NET.name}!`:'נשמר')};netStatus()}
 if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=document.createElement('button');b.id='bfriends';b.textContent='👤 השם שלי';b.onclick=()=>openFriends();hb.insertBefore(b,hb.firstChild)}
   setTimeout(()=>netJoin('world'),1500);if(!NET.name)setTimeout(()=>{if(!cookOpen)openFriends()},4000)}
+// houses of every player who ever came: kept on the relay (retained) and in this browser
+const KH={map:new Map(),last:''};
+function khValid(d){return d&&typeof d==='object'&&typeof d.hx==='number'&&typeof d.hz==='number'&&isFinite(d.hx)&&isFinite(d.hz)&&Math.abs(d.hx)<20000&&Math.abs(d.hz)<20000}
+function khDrop(v){for(const g of v.g){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}v.g=[]}
+function khSet(id,d,noSave){if(!khValid(d))return;const n=netClean(d.n,16)||'שחקן',hs=Array.isArray(d.hs)?d.hs.filter(h=>Array.isArray(h)&&h.length===4&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[];
+  const clean={n,hx:d.hx,hz:d.hz,hs},key=JSON.stringify(clean),old=KH.map.get(id);if(old&&old.key===key)return;if(old)khDrop(old);
+  const v={d:clean,key,g:[]};KH.map.set(id,v);
+  const mine=Math.abs(d.hx-HX)<1&&Math.abs(d.hz-HZ)<1,taken=[...KH.map.entries()].some(([k,o])=>k!==id&&o.g.length&&Math.abs(o.d.hx-d.hx)<1&&Math.abs(o.d.hz-d.hz)<1);
+  if(!mine&&!taken){v.g.push(peerHouse(d.hx,d.hz,n));for(const h of hs)v.g.push(peerHouse(h[0],h[1],n,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3]))))}
+  if(!noSave)khSave()}
+function khSave(){try{const o={};let c=0;for(const [id,v] of KH.map){if(c++>200)break;o[id]=v.d}localStorage.setItem('mishor-known-houses',JSON.stringify(o))}catch(e){}}
+function khPublish(force){if(!NET.c||!NET.c.connected)return;const d={n:NET.name||'שחקן',hx:HX,hz:HZ,hs:myExtraHouses()},k=JSON.stringify(d);if(!force&&k===KH.last)return;KH.last=k;NET.c.publish('mishor-haadama-v1/'+NET.code+'/h/'+NET.id,k,{retain:true})}
+setInterval(()=>{for(const [,v] of KH.map)for(const g of v.g)g.visible=Math.hypot(g.position.x-player.x,g.position.z-player.z)<900;khPublish(false)},3000);
+if(typeof netAvailable==='function'&&netAvailable()){try{const o=JSON.parse(localStorage.getItem('mishor-known-houses')||'{}');for(const id in o)khSet(id,o[id],true)}catch(e){}}
 // ===================== chat between players (speech bubbles) =====================
 const CHAT={open:false,list:[],lastSend:0,lastBy:{}};
 function chatOn(){return !!((typeof NET!=='undefined'&&NET.c&&NET.c.connected)||MP.room)}

@@ -503,7 +503,7 @@ hold('tjump','Space');hold('tdown','KeyC');
 // ---------- house ----------
 // each player gets their own house plot in the players' neighbourhood (east of Neve Adama)
 const HSLOT=(()=>{try{let v=localStorage.getItem('mishor-home-slot');if(v==null||isNaN(+v)){v=String(Math.floor(Math.random()*75));localStorage.setItem('mishor-home-slot',v)}return Math.max(0,Math.min(74,+v))}catch(e){return 0}})();
-const HX=250+(HSLOT%15)*50, HZ=-760+Math.floor(HSLOT/15)*50, HW=8, HD=10, WH=2.9, WT=.25, FL=.2;
+const HX=175+(HSLOT%20)*50, HZ=-840+(Math.floor(HSLOT/20)%2)*200, HW=8, HD=10, WH=2.9, WT=.25, FL=.2;
 const RISE=2.1, OVH=.5, HALF=HW/2, RA=Math.atan(RISE/HALF), EAVE=FL+WH;
 const colliders=[], house=new THREE.Group(); scene.add(house);
 // ---------- water: the big sea in the west and lakes ----------
@@ -2982,7 +2982,12 @@ function textBoard(txt,sub,col,w,h){const c=document.createElement('canvas');c.w
 function buildSaleSign(P){if(P.sign)scene.remove(P.sign);const g=new THREE.Group();scene.add(g);P.sign=g;const x=P.cx+P.fx*(P.W/2+1.5);
   const post=new THREE.Mesh(new THREE.BoxGeometry(.1,1.8,.1),mc(0x8a5a36));post.position.set(x,.9,P.cz);g.add(post);
   const bm=textBoard('למכירה','₪'+P.price+' · נדל״ן המישור','#2f8a5a',1.6,.9),e=mc(0x2f8a5a);const b=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.6),P.fx>0?[bm,e,e,e,e,e]:[e,bm,e,e,e,e]);b.position.set(x+P.fx*.06,1.6,P.cz);g.add(b)}
-function buildHome(P){if(P.sign){scene.remove(P.sign);P.sign=null}if(P.group)return;const cb0=colliders.length;const {cx,cz,fx,W,D}=P,H=3,g=new THREE.Group();scene.add(g);P.group=g;
+function colonySpot(P){ECO.homeSpots=ECO.homeSpots||{};if(ECO.homeSpots[P.id]==null){const used=new Set(Object.values(ECO.homeSpots));let k=0;while(used.has(k))k++;ECO.homeSpots[P.id]=k}const k=ECO.homeSpots[P.id];return {x:HX+(k%2?13:-13),z:HZ+55+Math.floor(k/2)*45}}
+function buildHome(P){if(P.sign){scene.remove(P.sign);P.sign=null}if(P.group)return;
+  if(P.tcx==null){P.tcx=P.cx;P.tcz=P.cz;P.tfx=P.fx}
+  {const sp=colonySpot(P);ECO.propAt=ECO.propAt||{};const old=ECO.propAt[P.id]||[P.tcx,P.tcz];if(Math.abs(old[0]-sp.x)>.5||Math.abs(old[1]-sp.z)>.5){const dx=sp.x-old[0],dz=sp.z-old[1],near=(x,z)=>Math.abs(x-old[0])<25&&Math.abs(z-old[1])<25;
+    for(const r of ECO.placed)if(near(r.x,r.z)){r.x+=dx;r.z+=dz}for(const q of (ECO.rooms||[]))if(q.home==='p:'+P.id){q.rect=[q.rect[0]+dx,q.rect[1]+dz,q.rect[2]+dx,q.rect[3]+dz];for(const k of ['sh','od'])if(q[k])q[k].c+=q[k].ax==='x'?dz:dx}}
+    ECO.propAt[P.id]=[sp.x,sp.z];P.cx=sp.x;P.cz=sp.z;P.fx=1;P.colony=true}const cb0=colliders.length;const {cx,cz,fx,W,D}=P,H=3,g=new THREE.Group();scene.add(g);P.group=g;
   BOXTARGET=g;CX=cx;CZ=cz;CWH=H;CMAT=M_({map:plasterT,color:P.wall});CMATIN=M_({map:plasterT,color:0xf6f1e8});
   const xf=cx+fx*(W/2-WT/2),xb=cx-fx*(W/2-WT/2),zS=cz+D/2-WT/2,zN=cz-D/2+WT/2,xi0=cx-W/2+WT,xi1=cx+W/2-WT,front=cx+fx*W/2,w=(c,ww=1.2)=>({c,w:ww,b:.9,t:2.1});
   wall('z',xf,cz-D/2,cz+D/2,[w(cz-D/4),{c:cz,w:1,b:0,t:2.1,door:true},w(cz+D/4)]);wall('z',xb,cz-D/2,cz+D/2,[w(cz-D/4),w(cz+D/4)]);wall('x',zS,xi0,xi1,[w(cx)]);wall('x',zN,xi0,xi1,[w(cx)]);
@@ -2990,7 +2995,7 @@ function buildHome(P){if(P.sign){scene.remove(P.sign);P.sign=null}if(P.group)ret
   box(W-2*WT,.06,D-2*WT,M_({color:0xf2efe8}),cx,FL+H-.03,cz,1);box(1,.03,1,M_({color:0xffffff,emissive:0xfff3dc,emissiveIntensity:1}),cx,FL+H-.075,cz);
   BOXTARGET=null;CX=HX;CZ=HZ;CWH=WH;CMAT=null;CMATIN=null;
   const r=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4),mc(P.roof,{roughness:.8}));r.rotation.y=Math.PI/4;r.scale.set(W+.8,1.8,D+.8);r.position.set(cx,FL+H+.9,cz);g.add(r);dropRoofs(P);addRoof({r:[cx-W/2-.4,cz-D/2-.4,cx+W/2+.4,cz+D/2+.4],h:(x,z)=>FL+H+.05+1.8*Math.max(0,1-Math.max(Math.abs(x-cx)/(W/2+.4),Math.abs(z-cz)/(D/2+.4))),tag:P});
-  {const x0=front+fx*.75,x1=P.L.s.c-fx*(RH+SWW);const p=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1-x0),.04,1.2),M_({color:0xaaa59c}));p.position.set((x0+x1)/2,.02,cz);g.add(p)}
+  if(!P.colony){const x0=front+fx*.75,x1=P.L.s.c-fx*(RH+SWW);const p=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1-x0),.04,1.2),M_({color:0xaaa59c}));p.position.set((x0+x1)/2,.02,cz);g.add(p)}
   const bm=textBoard('הבית שלך','',`#${P.roof.toString(16).padStart(6,'0')}`,1.4,.4),e=mc(P.roof);const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.4,1.4),fx>0?[bm,e,e,e,e,e]:[e,bm,e,e,e,e]);s.position.set(front+fx*.05,FL+2.45,cz);g.add(s);
   P.fr=[cx-(W+.3)/2,cz-(D+.3)/2,cx+(W+.3)/2,cz+(D+.3)/2];STORE_FLOORS.push(P.fr);P.th=[cx-W/2,cz-D/2,cx+W/2,cz+D/2];TOWN.houses.push(P.th);P.cols=colliders.slice(cb0);
   mergeStatic(g);  P.hm={x0:cx-W/2+WT,z0:cz-D/2+WT,x1:cx+W/2-WT,z1:cz+D/2-WT,P};HOMES.push(P.hm)}
@@ -3598,7 +3603,7 @@ function syncStairs(){const homes=roomHomes(),keys=new Set(homes.map(h=>h.key));
 setInterval(syncStairs,1500);setTimeout(syncStairs,300);
 // ===================== selling houses: your things come back to you =====================
 function unbuildRoom(B){dropRoofs(B.q);scene.remove(B.g);for(const c of B.cols){const j=colliders.indexOf(c);if(j>=0)colliders.splice(j,1)}const del=(A,x)=>{const j=A.indexOf(x);if(j>=0)A.splice(j,1)};del(STORE_FLOORS,B.fr);del(TOWN.houses,B.th);del(HOMES,B.HM);del(ROOM_BUILT,B);del(ECO.rooms,B.q)}
-function unbuildHome(P){dropRoofs(P);if(!P.group)return;scene.remove(P.group);P.group=null;for(const c of P.cols||[]){const j=colliders.indexOf(c);if(j>=0)colliders.splice(j,1)}const del=(A,x)=>{const j=A.indexOf(x);if(j>=0)A.splice(j,1)};del(STORE_FLOORS,P.fr);del(TOWN.houses,P.th);del(HOMES,P.hm);buildSaleSign(P)}
+function unbuildHome(P){dropRoofs(P);if(!P.group)return;scene.remove(P.group);P.group=null;for(const c of P.cols||[]){const j=colliders.indexOf(c);if(j>=0)colliders.splice(j,1)}const del=(A,x)=>{const j=A.indexOf(x);if(j>=0)A.splice(j,1)};del(STORE_FLOORS,P.fr);del(TOWN.houses,P.th);del(HOMES,P.hm);if(P.tcx!=null){P.cx=P.tcx;P.cz=P.tcz;P.fx=P.tfx;P.colony=false}if(ECO.homeSpots)delete ECO.homeSpots[P.id];if(ECO.propAt)delete ECO.propAt[P.id];buildSaleSign(P)}
 function takeBackIn(rects){let n=0;const ids=new Set();for(const o of placedObjs.slice()){const r=o.rec;if(!rects.some(R=>r.x>=R[0]&&r.x<=R[2]&&r.z>=R[1]&&r.z<=R[3]))continue;removePlaced(o);ECO.furn[r.id]=(ECO.furn[r.id]||0)+1;ids.add(r.id);n++}
   let inner=0;for(const id of ids){const L=ECO.stashCarry&&ECO.stashCarry[id];if(L&&L.length){for(const c of L)for(const [i,q] of Object.entries(c)){ECO.furn[i]=(ECO.furn[i]||0)+q;inner+=q}delete ECO.stashCarry[id]}}return n+inner}
 function sellRooms(key){let n=0,v=0;for(const B of ROOM_BUILT.slice())if(B.q.home===key){n+=takeBackIn([[B.G.x0,B.G.z0,B.G.x1,B.G.z1]]);v+=Math.round(ROOM_SIZES[B.q.size][3]*.8);unbuildRoom(B)}return {n,v}}
@@ -3798,21 +3803,26 @@ function endFlight(){const A=AIRF;AIRF=null;const hud=document.getElementById('a
   bm.onclick=e=>{e.stopPropagation();hudE.classList.toggle('open');bm.textContent=hudE.classList.contains('open')?'✕ סגור':'☰ כפתורים'};
   hudE.querySelectorAll('.btns button').forEach(b=>b.addEventListener('click',()=>{if(document.querySelector('.touch')&&b.id!=='btime'&&b.id!=='bnav'){hudE.classList.remove('open');bm.textContent='☰ כפתורים'}}));
   setInterval(()=>{const p=document.getElementById('place'),c=document.getElementById('cash');if(p&&c)ms.textContent=p.textContent+' · '+c.textContent},500)}
+{const bm=textBoard('מושבת השחקנים','הבתים של כל השחקנים','#5a3e2a',4,1.2),e=mc(0x5a3e2a);const sg=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,.1),[e,e,e,e,bm,bm]);sg.position.set(150,2.4,-884);scene.add(sg);for(const dx of [-1.8,1.8]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mc(0x8a5a36));p.position.set(150+dx,1.2,-884);scene.add(p)}}
 // other players' houses: solid from outside, locked for everyone but the owner
-function peerHouse(x,z,name){const g=new THREE.Group(),wall=M_({map:plasterT,color:0xe8dcc8}),W=HW,D=HD,H=WH+FL;
+function peerHouse(x,z,name,W=HW,D=HD){const g=new THREE.Group(),wall=M_({map:plasterT,color:0xe8dcc8}),H=WH+FL;
   const B=(m,w,h,d,px,py,pz)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);e.position.set(px,py,pz);g.add(e);return e};
   B(mStone,W+.3,FL,D+.3,0,FL/2,0);B(wall,W,WH,D,0,FL+WH/2,0);B(mc(0x6a4a30),.06,2.1,1,W/2+.03,FL+1.05,0);B(mc(0xd8b048,{metalness:.6}),.06,.08,.08,W/2+.07,FL+1.05,.35);
   for(const s of [-1,1]){B(mc(0x9fc6d8,{metalness:.3,roughness:.2}),.05,1.1,1.2,W/2+.03,FL+1.55,s*D/4);B(mc(0x9fc6d8,{metalness:.3,roughness:.2}),1.2,1.1,.05,0,FL+1.55,s*(D/2+.03))}
   const r=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4),mc(0x8a3a2a,{roughness:.8}));r.rotation.y=Math.PI/4;r.scale.set(W+.8,2,D+.8);r.position.set(0,H+1,0);g.add(r);
-  const lock=B(mc(0xc0392b),.05,.5,.5,W/2+.05,FL+2.35,0);g.position.set(x,0,z);scene.add(g);
+  const lock=B(mc(0xc0392b),.05,.5,.5,W/2+.05,FL+2.35,0);g.position.set(x,0,z);scene.add(g);g.userData.W=W;
   const col={x0:x-W/2-.15,x1:x+W/2+.15,z0:z-D/2-.15,z1:z+D/2+.15,y0:0,y1:H};colliders.push(col);g.userData.col=col;peerHouseSign(g,name);return g}
 function peerHouseSign(g,name){if(g.userData.sign)g.remove(g.userData.sign);const bm=textBoard('הבית של '+String(name||'שחקן').slice(0,14),'🔒 רק הבעלים נכנסים','#5a3e2a',2.4,.8),e=mc(0x5a3e2a);
-  const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.8,2.4),[bm,e,e,e,e,e]);s.position.set(HW/2+.1,FL+2.6,0);g.add(s);g.userData.sign=s;g.userData.name=name}
-function peerHouseDrop(E){if(!E.home)return;scene.remove(E.home);const i=colliders.indexOf(E.home.userData.col);if(i>=0)colliders.splice(i,1);E.home=null}
+  const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.8,2.4),[bm,e,e,e,e,e]);s.position.set((g.userData.W||HW)/2+.1,FL+2.6,0);g.add(s);g.userData.sign=s;g.userData.name=name}
+function peerHouseDrop(E){for(const g of (E.extra||[])){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}E.extra=[];E.extraKey='';if(!E.home)return;scene.remove(E.home);const i=colliders.indexOf(E.home.userData.col);if(i>=0)colliders.splice(i,1);E.home=null}
 function peerHouseTick(E,nm){const s=E.s;if(!s||typeof s.hx!=='number'||typeof s.hz!=='number'||!isFinite(s.hx)||!isFinite(s.hz)){peerHouseDrop(E);return}
   const same=Math.abs(s.hx-HX)<1&&Math.abs(s.hz-HZ)<1;if(same){peerHouseDrop(E);return}
   if(E.home&&(Math.abs(E.home.position.x-s.hx)>.5||Math.abs(E.home.position.z-s.hz)>.5))peerHouseDrop(E);
-  if(!E.home)E.home=peerHouse(s.hx,s.hz,nm);else if(E.home.userData.name!==nm)peerHouseSign(E.home,nm);E.home.visible=Math.hypot(s.hx-player.x,s.hz-player.z)<900}
+  if(!E.home)E.home=peerHouse(s.hx,s.hz,nm);else if(E.home.userData.name!==nm)peerHouseSign(E.home,nm);E.home.visible=Math.hypot(s.hx-player.x,s.hz-player.z)<900;
+  const hs=Array.isArray(s.hs)?s.hs.filter(h=>Array.isArray(h)&&h.length===4&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[],key=JSON.stringify(hs)+nm;
+  if(key!==E.extraKey){for(const g of (E.extra||[])){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}E.extra=hs.map(h=>peerHouse(h[0],h[1],nm,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3]))));E.extraKey=key}
+  for(const g of E.extra)g.visible=E.home.visible}
+function myExtraHouses(){return PROPS.filter(P=>ECO.homes[P.id]&&P.group&&P.colony).map(P=>[+P.cx.toFixed(1),+P.cz.toFixed(1),P.W,P.D])}
 // ===================== multiplayer: see other players live =====================
 const MP={room:null,user:null,ents:new Map(),names:{},col:['#e0533a','#2f6fd0','#3aa655','#f0c040','#8e44ad','#d84a8a','#1abc9c'][Math.floor(Math.random()*7)],last:'',uid:null,n:0};
 function mpLabel(E,txt){const W=String(txt).length>16?768:256;const c=document.createElement('canvas');c.width=W;c.height=64;const q=c.getContext('2d');q.fillStyle='rgba(20,20,24,.72)';q.beginPath();q.roundRect?q.roundRect(4,8,W-8,48,22):q.rect(4,8,W-8,48);q.fill();
@@ -3825,9 +3835,9 @@ function mpSync(peers){const seen=new Set();let n=0;for(const p of peers){if(p.k
   for(const [k,E] of MP.ents)if(!seen.has(k)){mpDrop(E);MP.ents.delete(k)}MP.n=n;mpNames();mpBadge()}
 async function mpNames(){if(!MP.user)return;const ids=[...new Set([...MP.ents.values()].map(E=>E.by).filter(Boolean))];if(!ids.length)return;try{const ps=await MP.user.profiles(ids);for(const id of ids)if(ps&&ps[id])MP.names[id]=ps[id].name||''}catch(e){}}
 function mpBadge(){let b=document.getElementById('mpBadge');if(!b){b=document.createElement('div');b.id='mpBadge';document.body.appendChild(b)}const others=MP.ents.size;b.hidden=!others;b.textContent=`👥 ${others+1} שחקנים כאן`}
-function mpSend(){if(!MP.room)return;const s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),col:MP.col,hx:HX,hz:HZ};if(MP.uid)s.uid=MP.uid;
+function mpSend(){if(!MP.room)return;const s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),col:MP.col,hx:HX,hz:HZ,hs:myExtraHouses()};if(MP.uid)s.uid=MP.uid;
   if(typeof DRIVE!=='undefined'&&DRIVE){const c=DRIVE.c;s.car={m:String(c.m||''),kind:c.spec?String(c.spec.kind||''):'',spec:c.spec&&JSON.stringify(c.spec).length<800?c.spec:null,col:typeof c.col==='number'?c.col:0xc0392b,x:+c.x.toFixed(2),z:+c.z.toFixed(2),yaw:+c.yaw.toFixed(3)}}
-  const k=JSON.stringify(s);if(k===MP.last)return;MP.last=k;MP.room.presence({x:s.x,y:s.y,z:s.z,yaw:s.yaw,col:s.col,hx:HX,hz:HZ,uid:s.uid||null,car:s.car||null}).catch(()=>{})}
+  const k=JSON.stringify(s);if(k===MP.last)return;MP.last=k;MP.room.presence({x:s.x,y:s.y,z:s.z,yaw:s.yaw,col:s.col,hx:HX,hz:HZ,hs:s.hs,uid:s.uid||null,car:s.car||null}).catch(()=>{})}
 function mpTick(dt){for(const [,E] of MP.ents){const s=E.s;if(!s)continue;const far=Math.hypot(s.x-player.x,s.z-player.z)>1500;
     const k=Math.min(1,dt*8),ox=E.x,oz=E.z;E.x+=(s.x-E.x)*k;E.y+=((s.y||0)-E.y)*k;E.z+=(s.z-E.z)*k;let dy=(s.yaw||0)-E.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;E.yaw+=dy*k;
     const spd=Math.hypot(E.x-ox,E.z-oz)/Math.max(dt,1e-3);E.ph+=dt*Math.min(spd,8)*2.2;const sw=spd>.3?Math.sin(E.ph)*.6:0;
@@ -3851,13 +3861,13 @@ async function netJoin(code){code=String(code).replace(/[^a-z0-9]/gi,'').slice(0
   const c=mqtt.connect(url,{clientId:'mh_'+NET.id,connectTimeout:7000,reconnectPeriod:3000,will:{topic:topic+NET.id,payload:'{"bye":1}',qos:0,retain:false}});NET.c=c;let ok=false;
   c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');netStatus();if(!NET.said){NET.said=1;toast('מחובר לעולם! כל מי שמשחק עכשיו רואה אותך')}});
   c.on('message',(t,m)=>{if(!t.startsWith(topic)){if(t.endsWith('/c')){try{const d=JSON.parse(m.toString());if(d&&d.id&&d.id!==NET.id)chatIncoming('n_'+String(d.id).slice(0,20),d.n,d.t,d.col)}catch(e){}}return}const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
-    if(typeof d.x!=='number'||typeof d.z!=='number')return;NET.peers.set(id,{d:{x:+d.x,y:+d.y||0,z:+d.z,yaw:+d.yaw||0,hx:typeof d.hx==='number'?d.hx:null,hz:typeof d.hz==='number'?d.hz:null,col:netClean(d.col,7),car:d.car&&typeof d.car==='object'?{m:netClean(d.car.m,20),kind:netClean(d.car.kind,20),col:+d.car.col||0,x:+d.car.x,z:+d.car.z,yaw:+d.car.yaw||0}:null},n:netClean(d.n,16),t:Date.now()});netFeed()});
+    if(typeof d.x!=='number'||typeof d.z!=='number')return;NET.peers.set(id,{d:{x:+d.x,y:+d.y||0,z:+d.z,yaw:+d.yaw||0,hx:typeof d.hx==='number'?d.hx:null,hz:typeof d.hz==='number'?d.hz:null,hs:Array.isArray(d.hs)?d.hs.slice(0,8):null,col:netClean(d.col,7),car:d.car&&typeof d.car==='object'?{m:netClean(d.car.m,20),kind:netClean(d.car.kind,20),col:+d.car.col||0,x:+d.car.x,z:+d.car.z,yaw:+d.car.yaw||0}:null},n:netClean(d.n,16),t:Date.now()});netFeed()});
   c.on('error',()=>{});c.on('close',()=>netStatus());setTimeout(()=>{if(!ok&&NET.c===c){NET.bi++;netJoin(code)}},8000);
   if(!NET.loop){NET.loop=true;setInterval(netSend,120);setInterval(()=>{const now=Date.now();let ch=false;for(const [k,p] of NET.peers)if(now-p.t>6000){NET.peers.delete(k);ch=true}if(ch)netFeed()},1000);
     if(!MP.room){let lt=performance.now();const loop=now=>{const dt=Math.min(.1,(now-lt)/1000);lt=now;mpTick(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}}
 }
 function netFeed(){const arr=[{peer:'me',by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:{}}];for(const [id,p] of NET.peers){MP.names['n:'+id]=p.n||'חבר';arr.push({peer:'n_'+id,by:'n:'+id,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:p.d})}mpSync(arr);netStatus()}
-function netSend(){if(!NET.c||!NET.c.connected)return;const s={n:NET.name||'שחקן',x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),col:MP.col,hx:HX,hz:HZ};
+function netSend(){if(!NET.c||!NET.c.connected)return;const s={n:NET.name||'שחקן',x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),col:MP.col,hx:HX,hz:HZ,hs:myExtraHouses()};
   if(typeof DRIVE!=='undefined'&&DRIVE){const c=DRIVE.c;s.car={m:String(c.m||''),kind:c.spec?String(c.spec.kind||''):'',col:typeof c.col==='number'?c.col:0xc0392b,x:+c.x.toFixed(2),z:+c.z.toFixed(2),yaw:+c.yaw.toFixed(3)}}
   const k=JSON.stringify(s),now=Date.now();if(k===NET.last&&now-NET.lastT<2000)return;NET.last=k;NET.lastT=now;NET.c.publish('mishor-haadama-v1/'+NET.code+'/p/'+NET.id,k)}
 function netStatus(){const el=document.getElementById('netSt');if(el)el.textContent=NET.c&&NET.c.connected?`מחובר לעולם · ${NET.peers.size+1} שחקנים משחקים עכשיו`:NET.code?'מתחבר…':'לא מחובר'}

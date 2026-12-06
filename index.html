@@ -131,7 +131,11 @@ select.srch option{color:#222;background:#fff}
 .touch #bmenu{display:inline-block;font-size:15px;padding:5px 11px;margin-inline-start:6px}
 .touch #mstat{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .touch #hud:not(.open) .stats,.touch #hud:not(.open) label,.touch #hud:not(.open) input,.touch #hud:not(.open) .btns{display:none}
-.touch #hud.open{max-width:calc(100vw - 24px);width:min(320px,calc(100vw - 24px))}
+.touch #hud:not(.open){background:none;border:0;padding:0;backdrop-filter:none;min-width:0;width:auto}
+.touch #hud:not(.open) h1>span,.touch #hud:not(.open) #mstat{display:none!important}
+.touch #hud:not(.open) #bmenu{font-size:15px;padding:9px 14px;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;margin:0}
+.touch #hud.open{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;bottom:auto;width:auto;max-width:none;max-height:calc(100% - 24px);padding:14px}
+.touch #hud.open #bmenu{font-size:14px;padding:7px 12px}
 .touch #hud.open .btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .touch #hud.open .btns button{font-size:14px;padding:11px 6px}
 .touch #hud.open .btns button[hidden]{display:none}
@@ -140,7 +144,7 @@ select.srch option{color:#222;background:#fff}
 </style>
 
 <div id="hud">
-  <h1><span style="display:flex;align-items:center;gap:8px"><i></i>מישור האדמה</span><button id="bmenu" aria-label="תפריט">☰</button></h1>
+  <h1><span style="display:flex;align-items:center;gap:8px"><i></i>מישור האדמה</span><button id="bmenu" aria-label="כפתורים">☰ כפתורים</button></h1>
   <div id="mstat"></div>
   <div class="stats">
     <div class="row"><span>מיקום (מטרים)</span><span id="pos">0, 0</span></div>
@@ -3777,8 +3781,8 @@ function endFlight(){const A=AIRF;AIRF=null;const hud=document.getElementById('a
 
 // phone menu: tap ☰ to open the buttons, they close again after a choice
 {const hudE=document.getElementById('hud'),bm=document.getElementById('bmenu'),ms=document.getElementById('mstat');
-  bm.onclick=e=>{e.stopPropagation();hudE.classList.toggle('open');bm.textContent=hudE.classList.contains('open')?'✕':'☰'};
-  hudE.querySelectorAll('.btns button').forEach(b=>b.addEventListener('click',()=>{if(document.querySelector('.touch')&&b.id!=='btime'&&b.id!=='bnav'){hudE.classList.remove('open');bm.textContent='☰'}}));
+  bm.onclick=e=>{e.stopPropagation();hudE.classList.toggle('open');bm.textContent=hudE.classList.contains('open')?'✕ סגור':'☰ כפתורים'};
+  hudE.querySelectorAll('.btns button').forEach(b=>b.addEventListener('click',()=>{if(document.querySelector('.touch')&&b.id!=='btime'&&b.id!=='bnav'){hudE.classList.remove('open');bm.textContent='☰ כפתורים'}}));
   setInterval(()=>{const p=document.getElementById('place'),c=document.getElementById('cash');if(p&&c)ms.textContent=p.textContent+' · '+c.textContent},500)}
 // ===================== multiplayer: see other players live =====================
 const MP={room:null,user:null,ents:new Map(),names:{},col:['#e0533a','#2f6fd0','#3aa655','#f0c040','#8e44ad','#d84a8a','#1abc9c'][Math.floor(Math.random()*7)],last:'',uid:null,n:0};

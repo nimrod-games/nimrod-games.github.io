@@ -3824,31 +3824,30 @@ try{NET.name=localStorage.getItem('mishor-nick')||''}catch(e){}
 function netAvailable(){return !(window.claude&&typeof claude.use==='function')&&/^https?:$/.test(location.protocol)}
 function netLoadLib(){return new Promise((res,rej)=>{if(window.mqtt)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
 function netClean(s,n){return String(s||'').replace(/[<>&"'\u0000-\u001f]/g,'').slice(0,n)}
-async function netJoin(code){code=String(code).replace(/\D/g,'').slice(0,8);if(!code)return;NET.code=code;try{await netLoadLib()}catch(e){toast('אין חיבור לאינטרנט לשרת החברים');return}
+async function netJoin(code){code=String(code).replace(/[^a-z0-9]/gi,'').slice(0,16);if(!code)return;NET.code=code;try{await netLoadLib()}catch(e){toast('אין חיבור לאינטרנט לשרת החברים');return}
   if(NET.c){try{NET.c.end(true)}catch(e){}}const topic='mishor-haadama-v1/'+code+'/p/',url=NET.brokers[NET.bi%NET.brokers.length];
   const c=mqtt.connect(url,{clientId:'mh_'+NET.id,connectTimeout:7000,reconnectPeriod:3000,will:{topic:topic+NET.id,payload:'{"bye":1}',qos:0,retain:false}});NET.c=c;let ok=false;
-  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');netStatus();toast(`מחובר לחדר ${code}! מי שנכנס עם אותו קוד יראה אותך`)});
+  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');netStatus();if(!NET.said){NET.said=1;toast('מחובר לעולם! כל מי שמשחק עכשיו רואה אותך')}});
   c.on('message',(t,m)=>{if(!t.startsWith(topic)){if(t.endsWith('/c')){try{const d=JSON.parse(m.toString());if(d&&d.id&&d.id!==NET.id)chatIncoming('n_'+String(d.id).slice(0,20),d.n,d.t,d.col)}catch(e){}}return}const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
     if(typeof d.x!=='number'||typeof d.z!=='number')return;NET.peers.set(id,{d:{x:+d.x,y:+d.y||0,z:+d.z,yaw:+d.yaw||0,col:netClean(d.col,7),car:d.car&&typeof d.car==='object'?{m:netClean(d.car.m,20),kind:netClean(d.car.kind,20),col:+d.car.col||0,x:+d.car.x,z:+d.car.z,yaw:+d.car.yaw||0}:null},n:netClean(d.n,16),t:Date.now()});netFeed()});
   c.on('error',()=>{});c.on('close',()=>netStatus());setTimeout(()=>{if(!ok&&NET.c===c){NET.bi++;netJoin(code)}},8000);
   if(!NET.loop){NET.loop=true;setInterval(netSend,120);setInterval(()=>{const now=Date.now();let ch=false;for(const [k,p] of NET.peers)if(now-p.t>6000){NET.peers.delete(k);ch=true}if(ch)netFeed()},1000);
     if(!MP.room){let lt=performance.now();const loop=now=>{const dt=Math.min(.1,(now-lt)/1000);lt=now;mpTick(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}}
-  try{const u=new URL(location.href);u.searchParams.set('room',code);history.replaceState(null,'',u)}catch(e){}}
+}
 function netFeed(){const arr=[{peer:'me',by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:{}}];for(const [id,p] of NET.peers){MP.names['n:'+id]=p.n||'חבר';arr.push({peer:'n_'+id,by:'n:'+id,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:p.d})}mpSync(arr);netStatus()}
 function netSend(){if(!NET.c||!NET.c.connected)return;const s={n:NET.name||'שחקן',x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),col:MP.col};
   if(typeof DRIVE!=='undefined'&&DRIVE){const c=DRIVE.c;s.car={m:String(c.m||''),kind:c.spec?String(c.spec.kind||''):'',col:typeof c.col==='number'?c.col:0xc0392b,x:+c.x.toFixed(2),z:+c.z.toFixed(2),yaw:+c.yaw.toFixed(3)}}
   const k=JSON.stringify(s),now=Date.now();if(k===NET.last&&now-NET.lastT<2000)return;NET.last=k;NET.lastT=now;NET.c.publish('mishor-haadama-v1/'+NET.code+'/p/'+NET.id,k)}
-function netStatus(){const el=document.getElementById('netSt');if(el)el.textContent=NET.c&&NET.c.connected?`מחובר לחדר ${NET.code} · ${NET.peers.size} חברים כאן`:NET.code?'מתחבר…':'לא מחובר'}
-function openFriends(){openPanel('use');panelMode='friends';cookTEl.textContent='לשחק עם חברים';const code=NET.code||String(Math.floor(1000+Math.random()*9000));
-  cookBody.innerHTML=`<p class="note">בוחרים קוד חדר ושולחים לחברים את הקישור. כל מי שנכנס עם אותו קוד רואה את כולם בזמן אמת, בלי חשבון.</p>
-   <label class="note">השם שלך במשחק <input id="fN" class="srch" maxlength="16" value="${esc(NET.name)}" placeholder="למשל נמרוד"></label>
-   <label class="note">קוד חדר <input id="fC" class="srch" inputmode="numeric" maxlength="8" value="${esc(code)}"></label>
-   <div class="btns" style="margin:6px 0"><button class="go" id="fGo">להתחבר לחדר</button><button id="fCopy">להעתיק קישור לחברים</button></div><div class="note" id="netSt"></div>
-   <p class="note">שימו לב: השרת שמחבר בין השחקנים ציבורי וחינמי. מי שיודע את הקוד רואה איפה השחקנים נמצאים ואת השם שבחרו.</p>`;
-  const N=document.getElementById('fN'),C=document.getElementById('fC');[N,C].forEach(i=>i.onkeydown=e=>e.stopPropagation());N.oninput=()=>{NET.name=netClean(N.value,16);try{localStorage.setItem('mishor-nick',NET.name)}catch(e){}};
-  document.getElementById('fGo').onclick=()=>netJoin(C.value);document.getElementById('fCopy').onclick=async()=>{const u=new URL(location.href);u.searchParams.set('room',C.value.replace(/\D/g,''));try{await navigator.clipboard.writeText(u.href);toast('הקישור הועתק! שלחו אותו לחברים')}catch(e){prompt('העתיקו את הקישור:',u.href)}};netStatus()}
-if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=document.createElement('button');b.id='bfriends';b.textContent='👥 לשחק עם חברים';b.onclick=()=>openFriends();hb.insertBefore(b,hb.firstChild)}
-  try{const r=new URL(location.href).searchParams.get('room');if(r)setTimeout(()=>netJoin(r),1500)}catch(e){}}
+function netStatus(){const el=document.getElementById('netSt');if(el)el.textContent=NET.c&&NET.c.connected?`מחובר לעולם · ${NET.peers.size+1} שחקנים משחקים עכשיו`:NET.code?'מתחבר…':'לא מחובר'}
+function openFriends(){openPanel('use');panelMode='friends';cookTEl.textContent='השם שלי במשחק';
+  cookBody.innerHTML=`<p class="note">כל מי שמשחק באתר נמצא באותו עולם ורואה את כולם בזמן אמת. השם שלך מופיע מעל הראש.</p>
+   <label class="note">השם שלך <input id="fN" class="srch" maxlength="16" value="${esc(NET.name)}" placeholder="למשל עומר"></label>
+   <div class="btns" style="margin:6px 0"><button class="go" id="fGo">שמור</button></div><div class="note" id="netSt"></div>
+   <p class="note">השרת שמחבר בין השחקנים ציבורי וחינמי, אז כל מי שמשחק רואה את השם שבחרת ואיפה אתה.</p>`;
+  const N=document.getElementById('fN');N.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')document.getElementById('fGo').click()};
+  document.getElementById('fGo').onclick=()=>{NET.name=netClean(N.value,16).trim();try{localStorage.setItem('mishor-nick',NET.name)}catch(e){}NET.last='';closeCook();toast(NET.name?`שלום ${NET.name}!`:'נשמר')};netStatus()}
+if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=document.createElement('button');b.id='bfriends';b.textContent='👤 השם שלי';b.onclick=()=>openFriends();hb.insertBefore(b,hb.firstChild)}
+  setTimeout(()=>netJoin('world'),1500);if(!NET.name)setTimeout(()=>{if(!cookOpen)openFriends()},4000)}
 // ===================== chat between players (speech bubbles) =====================
 const CHAT={open:false,list:[],lastSend:0,lastBy:{}};
 function chatOn(){return !!((typeof NET!=='undefined'&&NET.c&&NET.c.connected)||MP.room)}

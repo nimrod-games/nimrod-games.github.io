@@ -503,7 +503,7 @@ hold('tjump','Space');hold('tdown','KeyC');
 // ---------- house ----------
 // each player gets their own house plot in the players' neighbourhood (east of Neve Adama)
 const HSLOT=(()=>{try{let v=localStorage.getItem('mishor-home-slot');if(v==null||isNaN(+v)){v='0';localStorage.setItem('mishor-home-slot',v)}return Math.max(0,Math.min(74,+v))}catch(e){return 0}})();
-const HX=175+(HSLOT%20)*50, HZ=-840+(Math.floor(HSLOT/20)%2)*200, HW=8, HD=10, WH=2.9, WT=.25, FL=.2;
+const HX=184+(Math.floor(HSLOT/14)%5)*190, HZ=-860+(HSLOT%14)*30, HW=8, HD=10, WH=2.9, WT=.25, FL=.2;
 const RISE=2.1, OVH=.5, HALF=HW/2, RA=Math.atan(RISE/HALF), EAVE=FL+WH;
 const colliders=[], house=new THREE.Group(); scene.add(house);
 // ---------- water: the big sea in the west and lakes ----------
@@ -2982,7 +2982,7 @@ function textBoard(txt,sub,col,w,h){const c=document.createElement('canvas');c.w
 function buildSaleSign(P){if(P.sign)scene.remove(P.sign);const g=new THREE.Group();scene.add(g);P.sign=g;const x=P.cx+P.fx*(P.W/2+1.5);
   const post=new THREE.Mesh(new THREE.BoxGeometry(.1,1.8,.1),mc(0x8a5a36));post.position.set(x,.9,P.cz);g.add(post);
   const bm=textBoard('למכירה','₪'+P.price+' · נדל״ן המישור','#2f8a5a',1.6,.9),e=mc(0x2f8a5a);const b=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.6),P.fx>0?[bm,e,e,e,e,e]:[e,bm,e,e,e,e]);b.position.set(x+P.fx*.06,1.6,P.cz);g.add(b)}
-function colonySpot(P){ECO.homeSpots=ECO.homeSpots||{};if(ECO.homeSpots[P.id]==null){const used=new Set(Object.values(ECO.homeSpots));let k=0;while(used.has(k))k++;ECO.homeSpots[P.id]=k}const k=ECO.homeSpots[P.id]%6;return k<3?{x:HX,z:HZ+45*(k+1),fx:1}:{x:HX+32,z:HZ+45*(k-2),fx:-1}}
+function colonySpot(P){ECO.homeSpots=ECO.homeSpots||{};if(ECO.homeSpots[P.id]==null){const used=new Set(Object.values(ECO.homeSpots));let k=0;while(used.has(k))k++;ECO.homeSpots[P.id]=k}const k=ECO.homeSpots[P.id]%6;return k<3?{x:HX+32+28*k,z:HZ,fx:-1}:{x:HX-30-28*(k-3),z:HZ,fx:1}}
 function buildHome(P){if(P.sign){scene.remove(P.sign);P.sign=null}if(P.group)return;
   if(P.tcx==null){P.tcx=P.cx;P.tcz=P.cz;P.tfx=P.fx}
   {const sp=colonySpot(P);ECO.propAt=ECO.propAt||{};const old=ECO.propAt[P.id]||[P.tcx,P.tcz];if(Math.abs(old[0]-sp.x)>.5||Math.abs(old[1]-sp.z)>.5){const dx=sp.x-old[0],dz=sp.z-old[1],near=(x,z)=>Math.abs(x-old[0])<25&&Math.abs(z-old[1])<25;
@@ -3805,16 +3805,16 @@ function endFlight(){const A=AIRF;AIRF=null;const hud=document.getElementById('a
   setInterval(()=>{const p=document.getElementById('place'),c=document.getElementById('cash');if(p&&c)ms.textContent=p.textContent+' · '+c.textContent},500)}
 {const bm=textBoard('מושבת השחקנים','הבתים של כל השחקנים','#5a3e2a',4,1.2),e=mc(0x5a3e2a);const sg=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,.1),[e,e,e,e,bm,bm]);sg.position.set(150,2.4,-884);scene.add(sg);for(const dx of [-1.8,1.8]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mc(0x8a5a36));p.position.set(150+dx,1.2,-884);scene.add(p)}}
 // ===================== streets of the players' colony =====================
-(function colonyStreets(){const X0=175,N=20,Z0=-896,Z1=-452;
-  for(let c=0;c<N;c++)COLONY_ST.push({ax:0,c:X0+c*50+16,a:Z0,b:Z1,n:'רחוב '+(c+1)});
-  for(const z of [-680,Z1])COLONY_ST.push({ax:1,c:z,a:X0-25,b:X0+(N-1)*50+20,n:'שדרת המושבה'});
+(function colonyStreets(){const N=5,Z0=-896,Z1=-452,SX=c=>200+c*190;
+  for(let c=0;c<N;c++)COLONY_ST.push({ax:0,c:SX(c),a:Z0,b:Z1,n:'רחוב '+(c+1)});
+  COLONY_ST.push({ax:1,c:Z1,a:SX(0)-110,b:SX(N-1)+85,n:'שדרת המושבה'});
   const g=new THREE.Group(),asph=mc(0x3d3d40,{roughness:.95}),walk=mc(0xb9b4aa,{roughness:.9}),line=M_({color:0xf2f2ee,emissive:0xffffff,emissiveIntensity:.15});
   const P=(w,d,m,x,y,z)=>{const e=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);e.rotation.x=-Math.PI/2;e.position.set(x,y,z);g.add(e)};
   for(const s of COLONY_ST){const L=s.b-s.a,mid=(s.a+s.b)/2,y=s.ax?.075:.07;
     if(s.ax===0){P(7,L,asph,s.c,y,mid);for(const k of [-1,1])P(1.6,L,walk,s.c+k*4.3,y-.01,mid);for(let t=s.a+4;t<s.b-4;t+=8)P(.18,3.5,line,s.c,y+.01,t)}
     else{P(L,7,asph,mid,y,s.c);for(const k of [-1,1])P(L,1.6,walk,mid,y-.01,s.c+k*4.3);for(let t=s.a+4;t<s.b-4;t+=8)P(3.5,.18,line,t,y+.01,s.c)}}
   scene.add(g);mergeStatic(g);
-  for(let c=0;c<N;c++){const x=X0+c*50+16,bm=textBoard('רחוב '+(c+1),'מושבת השחקנים','#2f6b4a',1.6,.6),e=mc(0x2f6b4a);const sg=new THREE.Mesh(new THREE.BoxGeometry(1.6,.6,.06),[e,e,e,e,bm,bm]);sg.position.set(x+4.8,2.5,Z0+6);sg.rotation.y=Math.PI/2*0;scene.add(sg);
+  for(let c=0;c<N;c++){const x=SX(c),bm=textBoard('רחוב '+(c+1),'מושבת השחקנים','#2f6b4a',1.6,.6),e=mc(0x2f6b4a);const sg=new THREE.Mesh(new THREE.BoxGeometry(1.6,.6,.06),[e,e,e,e,bm,bm]);sg.position.set(x+4.8,2.5,Z0+6);sg.rotation.y=Math.PI/2*0;scene.add(sg);
     const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.5,6),mc(0x666666));po.position.set(x+4.8,1.25,Z0+6);scene.add(po)}
   setInterval(()=>{g.visible=Math.hypot(player.x-650,player.z+670)<1600},1500)})();
 // other players' houses: solid from outside, locked for everyone but the owner
@@ -3909,9 +3909,9 @@ setInterval(()=>{for(const [,v] of KH.map)for(const g of v.g)g.visible=Math.hypo
 if(typeof netAvailable==='function'&&netAvailable()){try{const o=JSON.parse(localStorage.getItem('mishor-known-houses')||'{}');for(const id in o)khSet(id,o[id],true)}catch(e){}}
 
 // keep the colony tidy: each player takes the first free plot, so houses stand next to each other in rows
-function slotOf(x,z){const col=Math.round((x-175)/50),row=Math.round((z+840)/200);if(Math.abs(x-(175+col*50))>1||Math.abs(z-(-840+row*200))>1||col<0||col>19||row<0||row>1)return -1;return row*20+col}
+function slotOf(x,z){const k=Math.round((x-184)/190),j=Math.round((z+860)/30);if(Math.abs(x-(184+k*190))>1||Math.abs(z-(-860+j*30))>1||k<0||k>4||j<0||j>13)return -1;return k*14+j}
 let compacted=false;function khCompact(){if(compacted||!NET.c||!NET.c.connected)return;compacted=true;const taken=new Map();for(const [id,v] of KH.map){const s=slotOf(v.d.hx,v.d.hz);if(s>=0&&(!taken.has(s)||id<taken.get(s)))taken.set(s,id)}
-  const mine=HSLOT%40,owner=taken.get(mine);let free=0;while(taken.has(free))free++;if(free>=40)return;if(!(owner&&owner<NET.id)&&!(free<mine))return;
+  const mine=HSLOT%70,owner=taken.get(mine);let free=0;while(taken.has(free))free++;if(free>=70)return;if(!(owner&&owner<NET.id)&&!(free<mine))return;
   try{localStorage.setItem('mishor-home-slot',String(free))}catch(e){return}saveEco();toast('מעבירים את הבית שלך לשורה של השכנים…');setTimeout(()=>location.reload(),1800)}
 // ===================== chat between players (speech bubbles) =====================
 const CHAT={open:false,list:[],lastSend:0,lastBy:{}};

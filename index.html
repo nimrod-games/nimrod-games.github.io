@@ -514,7 +514,7 @@ function waterDepth(x,z){if(z>3300&&z<6800&&mtnMask(x,z)<.02)return Math.min(1.3
 function inWater(x,z){return waterDepth(x,z)>0}
 
 // ---------- walkable roofs ----------
-const ROOFS=[],ROOFG=new Map();
+var COLONY_ST=[];const ROOFS=[],ROOFG=new Map();
 function addRoof(R){R.cells=[];for(let i=Math.floor(R.r[0]/40);i<=Math.floor(R.r[2]/40);i++)for(let j=Math.floor(R.r[1]/40);j<=Math.floor(R.r[3]/40);j++){const k=i+','+j;if(!ROOFG.has(k))ROOFG.set(k,[]);ROOFG.get(k).push(R);R.cells.push(k)}ROOFS.push(R);return R}
 function dropRoof(R){for(const k of R.cells){const L=ROOFG.get(k),j=L.indexOf(R);if(j>=0)L.splice(j,1)}const i=ROOFS.indexOf(R);if(i>=0)ROOFS.splice(i,1)}
 function dropRoofs(tag){for(let i=ROOFS.length-1;i>=0;i--){const R=ROOFS[i];if(R.tag!==tag)continue;for(const k of R.cells){const L=ROOFG.get(k),j=L.indexOf(R);if(j>=0)L.splice(j,1)}ROOFS.splice(i,1)}}
@@ -2982,12 +2982,12 @@ function textBoard(txt,sub,col,w,h){const c=document.createElement('canvas');c.w
 function buildSaleSign(P){if(P.sign)scene.remove(P.sign);const g=new THREE.Group();scene.add(g);P.sign=g;const x=P.cx+P.fx*(P.W/2+1.5);
   const post=new THREE.Mesh(new THREE.BoxGeometry(.1,1.8,.1),mc(0x8a5a36));post.position.set(x,.9,P.cz);g.add(post);
   const bm=textBoard('למכירה','₪'+P.price+' · נדל״ן המישור','#2f8a5a',1.6,.9),e=mc(0x2f8a5a);const b=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.6),P.fx>0?[bm,e,e,e,e,e]:[e,bm,e,e,e,e]);b.position.set(x+P.fx*.06,1.6,P.cz);g.add(b)}
-function colonySpot(P){ECO.homeSpots=ECO.homeSpots||{};if(ECO.homeSpots[P.id]==null){const used=new Set(Object.values(ECO.homeSpots));let k=0;while(used.has(k))k++;ECO.homeSpots[P.id]=k}const k=ECO.homeSpots[P.id];return {x:HX+(k%2?13:-13),z:HZ+55+Math.floor(k/2)*45}}
+function colonySpot(P){ECO.homeSpots=ECO.homeSpots||{};if(ECO.homeSpots[P.id]==null){const used=new Set(Object.values(ECO.homeSpots));let k=0;while(used.has(k))k++;ECO.homeSpots[P.id]=k}const k=ECO.homeSpots[P.id]%6;return k<3?{x:HX,z:HZ+45*(k+1),fx:1}:{x:HX+32,z:HZ+45*(k-2),fx:-1}}
 function buildHome(P){if(P.sign){scene.remove(P.sign);P.sign=null}if(P.group)return;
   if(P.tcx==null){P.tcx=P.cx;P.tcz=P.cz;P.tfx=P.fx}
   {const sp=colonySpot(P);ECO.propAt=ECO.propAt||{};const old=ECO.propAt[P.id]||[P.tcx,P.tcz];if(Math.abs(old[0]-sp.x)>.5||Math.abs(old[1]-sp.z)>.5){const dx=sp.x-old[0],dz=sp.z-old[1],near=(x,z)=>Math.abs(x-old[0])<25&&Math.abs(z-old[1])<25;
     for(const r of ECO.placed)if(near(r.x,r.z)){r.x+=dx;r.z+=dz}for(const q of (ECO.rooms||[]))if(q.home==='p:'+P.id){q.rect=[q.rect[0]+dx,q.rect[1]+dz,q.rect[2]+dx,q.rect[3]+dz];for(const k of ['sh','od'])if(q[k])q[k].c+=q[k].ax==='x'?dz:dx}}
-    ECO.propAt[P.id]=[sp.x,sp.z];P.cx=sp.x;P.cz=sp.z;P.fx=1;P.colony=true}const cb0=colliders.length;const {cx,cz,fx,W,D}=P,H=3,g=new THREE.Group();scene.add(g);P.group=g;
+    ECO.propAt[P.id]=[sp.x,sp.z];P.cx=sp.x;P.cz=sp.z;P.fx=sp.fx;P.colony=true}const cb0=colliders.length;const {cx,cz,fx,W,D}=P,H=3,g=new THREE.Group();scene.add(g);P.group=g;
   BOXTARGET=g;CX=cx;CZ=cz;CWH=H;CMAT=M_({map:plasterT,color:P.wall});CMATIN=M_({map:plasterT,color:0xf6f1e8});
   const xf=cx+fx*(W/2-WT/2),xb=cx-fx*(W/2-WT/2),zS=cz+D/2-WT/2,zN=cz-D/2+WT/2,xi0=cx-W/2+WT,xi1=cx+W/2-WT,front=cx+fx*W/2,w=(c,ww=1.2)=>({c,w:ww,b:.9,t:2.1});
   wall('z',xf,cz-D/2,cz+D/2,[w(cz-D/4),{c:cz,w:1,b:0,t:2.1,door:true},w(cz+D/4)]);wall('z',xb,cz-D/2,cz+D/2,[w(cz-D/4),w(cz+D/4)]);wall('x',zS,xi0,xi1,[w(cx)]);wall('x',zN,xi0,xi1,[w(cx)]);
@@ -3804,13 +3804,26 @@ function endFlight(){const A=AIRF;AIRF=null;const hud=document.getElementById('a
   hudE.querySelectorAll('.btns button').forEach(b=>b.addEventListener('click',()=>{if(document.querySelector('.touch')&&b.id!=='btime'&&b.id!=='bnav'){hudE.classList.remove('open');bm.textContent='☰ כפתורים'}}));
   setInterval(()=>{const p=document.getElementById('place'),c=document.getElementById('cash');if(p&&c)ms.textContent=p.textContent+' · '+c.textContent},500)}
 {const bm=textBoard('מושבת השחקנים','הבתים של כל השחקנים','#5a3e2a',4,1.2),e=mc(0x5a3e2a);const sg=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,.1),[e,e,e,e,bm,bm]);sg.position.set(150,2.4,-884);scene.add(sg);for(const dx of [-1.8,1.8]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mc(0x8a5a36));p.position.set(150+dx,1.2,-884);scene.add(p)}}
+// ===================== streets of the players' colony =====================
+(function colonyStreets(){const X0=175,N=20,Z0=-896,Z1=-452;
+  for(let c=0;c<N;c++)COLONY_ST.push({ax:0,c:X0+c*50+16,a:Z0,b:Z1,n:'רחוב '+(c+1)});
+  for(const z of [-680,Z1])COLONY_ST.push({ax:1,c:z,a:X0-25,b:X0+(N-1)*50+20,n:'שדרת המושבה'});
+  const g=new THREE.Group(),asph=mc(0x3d3d40,{roughness:.95}),walk=mc(0xb9b4aa,{roughness:.9}),line=M_({color:0xf2f2ee,emissive:0xffffff,emissiveIntensity:.15});
+  const P=(w,d,m,x,y,z)=>{const e=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);e.rotation.x=-Math.PI/2;e.position.set(x,y,z);g.add(e)};
+  for(const s of COLONY_ST){const L=s.b-s.a,mid=(s.a+s.b)/2,y=s.ax?.075:.07;
+    if(s.ax===0){P(7,L,asph,s.c,y,mid);for(const k of [-1,1])P(1.6,L,walk,s.c+k*4.3,y-.01,mid);for(let t=s.a+4;t<s.b-4;t+=8)P(.18,3.5,line,s.c,y+.01,t)}
+    else{P(L,7,asph,mid,y,s.c);for(const k of [-1,1])P(L,1.6,walk,mid,y-.01,s.c+k*4.3);for(let t=s.a+4;t<s.b-4;t+=8)P(3.5,.18,line,t,y+.01,s.c)}}
+  scene.add(g);mergeStatic(g);
+  for(let c=0;c<N;c++){const x=X0+c*50+16,bm=textBoard('רחוב '+(c+1),'מושבת השחקנים','#2f6b4a',1.6,.6),e=mc(0x2f6b4a);const sg=new THREE.Mesh(new THREE.BoxGeometry(1.6,.6,.06),[e,e,e,e,bm,bm]);sg.position.set(x+4.8,2.5,Z0+6);sg.rotation.y=Math.PI/2*0;scene.add(sg);
+    const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.5,6),mc(0x666666));po.position.set(x+4.8,1.25,Z0+6);scene.add(po)}
+  setInterval(()=>{g.visible=Math.hypot(player.x-650,player.z+670)<1600},1500)})();
 // other players' houses: solid from outside, locked for everyone but the owner
-function peerHouse(x,z,name,W=HW,D=HD){const g=new THREE.Group(),wall=M_({map:plasterT,color:0xe8dcc8}),H=WH+FL;
+function peerHouse(x,z,name,W=HW,D=HD,fx=1){const g=new THREE.Group(),wall=M_({map:plasterT,color:0xe8dcc8}),H=WH+FL;
   const B=(m,w,h,d,px,py,pz)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);e.position.set(px,py,pz);g.add(e);return e};
   B(mStone,W+.3,FL,D+.3,0,FL/2,0);B(wall,W,WH,D,0,FL+WH/2,0);B(mc(0x6a4a30),.06,2.1,1,W/2+.03,FL+1.05,0);B(mc(0xd8b048,{metalness:.6}),.06,.08,.08,W/2+.07,FL+1.05,.35);
   for(const s of [-1,1]){B(mc(0x9fc6d8,{metalness:.3,roughness:.2}),.05,1.1,1.2,W/2+.03,FL+1.55,s*D/4);B(mc(0x9fc6d8,{metalness:.3,roughness:.2}),1.2,1.1,.05,0,FL+1.55,s*(D/2+.03))}
   const r=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4),mc(0x8a3a2a,{roughness:.8}));r.rotation.y=Math.PI/4;r.scale.set(W+.8,2,D+.8);r.position.set(0,H+1,0);g.add(r);
-  const lock=B(mc(0xc0392b),.05,.5,.5,W/2+.05,FL+2.35,0);g.position.set(x,0,z);scene.add(g);g.userData.W=W;
+  const lock=B(mc(0xc0392b),.05,.5,.5,W/2+.05,FL+2.35,0);g.position.set(x,0,z);if(fx<0)g.rotation.y=Math.PI;scene.add(g);g.userData.W=W;
   const col={x0:x-W/2-.15,x1:x+W/2+.15,z0:z-D/2-.15,z1:z+D/2+.15,y0:0,y1:H};colliders.push(col);g.userData.col=col;peerHouseSign(g,name);return g}
 function peerHouseSign(g,name){if(g.userData.sign)g.remove(g.userData.sign);const bm=textBoard('הבית של '+String(name||'שחקן').slice(0,14),'🔒 רק הבעלים נכנסים','#5a3e2a',2.4,.8),e=mc(0x5a3e2a);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.8,2.4),[bm,e,e,e,e,e]);s.position.set((g.userData.W||HW)/2+.1,FL+2.6,0);g.add(s);g.userData.sign=s;g.userData.name=name}
@@ -3819,10 +3832,10 @@ function peerHouseTick(E,nm){if(String(E.by||'').startsWith('n:')){peerHouseDrop
   const same=Math.abs(s.hx-HX)<1&&Math.abs(s.hz-HZ)<1;if(same){peerHouseDrop(E);return}
   if(E.home&&(Math.abs(E.home.position.x-s.hx)>.5||Math.abs(E.home.position.z-s.hz)>.5))peerHouseDrop(E);
   if(!E.home)E.home=peerHouse(s.hx,s.hz,nm);else if(E.home.userData.name!==nm)peerHouseSign(E.home,nm);E.home.visible=Math.hypot(s.hx-player.x,s.hz-player.z)<900;
-  const hs=Array.isArray(s.hs)?s.hs.filter(h=>Array.isArray(h)&&h.length===4&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[],key=JSON.stringify(hs)+nm;
-  if(key!==E.extraKey){for(const g of (E.extra||[])){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}E.extra=hs.map(h=>peerHouse(h[0],h[1],nm,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3]))));E.extraKey=key}
+  const hs=Array.isArray(s.hs)?s.hs.filter(h=>Array.isArray(h)&&(h.length===4||h.length===5)&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[],key=JSON.stringify(hs)+nm;
+  if(key!==E.extraKey){for(const g of (E.extra||[])){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}E.extra=hs.map(h=>peerHouse(h[0],h[1],nm,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3])),h[4]===-1?-1:1));E.extraKey=key}
   for(const g of E.extra)g.visible=E.home.visible}
-function myExtraHouses(){return PROPS.filter(P=>ECO.homes[P.id]&&P.group&&P.colony).map(P=>[+P.cx.toFixed(1),+P.cz.toFixed(1),P.W,P.D])}
+function myExtraHouses(){return PROPS.filter(P=>ECO.homes[P.id]&&P.group&&P.colony).map(P=>[+P.cx.toFixed(1),+P.cz.toFixed(1),P.W,P.D,P.fx])}
 // ===================== multiplayer: see other players live =====================
 const MP={room:null,user:null,ents:new Map(),names:{},col:['#e0533a','#2f6fd0','#3aa655','#f0c040','#8e44ad','#d84a8a','#1abc9c'][Math.floor(Math.random()*7)],last:'',uid:null,n:0};
 function mpLabel(E,txt){const W=String(txt).length>16?768:256;const c=document.createElement('canvas');c.width=W;c.height=64;const q=c.getContext('2d');q.fillStyle='rgba(20,20,24,.72)';q.beginPath();q.roundRect?q.roundRect(4,8,W-8,48,22):q.rect(4,8,W-8,48);q.fill();
@@ -3884,11 +3897,11 @@ if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=
 const KH={map:new Map(),last:''};
 function khValid(d){return d&&typeof d==='object'&&typeof d.hx==='number'&&typeof d.hz==='number'&&isFinite(d.hx)&&isFinite(d.hz)&&Math.abs(d.hx)<20000&&Math.abs(d.hz)<20000}
 function khDrop(v){for(const g of v.g){scene.remove(g);const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}v.g=[]}
-function khSet(id,d,noSave){if(!khValid(d))return;const n=netClean(d.n,16)||'שחקן',hs=Array.isArray(d.hs)?d.hs.filter(h=>Array.isArray(h)&&h.length===4&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[];
+function khSet(id,d,noSave){if(!khValid(d))return;const n=netClean(d.n,16)||'שחקן',hs=Array.isArray(d.hs)?d.hs.filter(h=>Array.isArray(h)&&(h.length===4||h.length===5)&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[];
   const clean={n,hx:d.hx,hz:d.hz,hs},key=JSON.stringify(clean),old=KH.map.get(id);if(old&&old.key===key)return;if(old)khDrop(old);
   const v={d:clean,key,g:[]};KH.map.set(id,v);
   const mine=Math.abs(d.hx-HX)<1&&Math.abs(d.hz-HZ)<1,taken=[...KH.map.entries()].some(([k,o])=>k!==id&&o.g.length&&Math.abs(o.d.hx-d.hx)<1&&Math.abs(o.d.hz-d.hz)<1);
-  if(!mine&&!taken){v.g.push(peerHouse(d.hx,d.hz,n));for(const h of hs)v.g.push(peerHouse(h[0],h[1],n,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3]))))}
+  if(!mine&&!taken){v.g.push(peerHouse(d.hx,d.hz,n));for(const h of hs)v.g.push(peerHouse(h[0],h[1],n,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3])),h[4]===-1?-1:1))}
   if(!noSave)khSave()}
 function khSave(){try{const o={};let c=0;for(const [id,v] of KH.map){if(c++>200)break;o[id]=v.d}localStorage.setItem('mishor-known-houses',JSON.stringify(o))}catch(e){}}
 function khPublish(force){if(!NET.c||!NET.c.connected)return;const d={n:NET.name||'שחקן',hx:HX,hz:HZ,hs:myExtraHouses()},k=JSON.stringify(d);if(!force&&k===KH.last)return;KH.last=k;NET.c.publish('mishor-haadama-v1/'+NET.code+'/h/'+NET.id,k,{retain:true})}
@@ -4061,7 +4074,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyT'&&!cookOpen&&!e.repeat&&ECO.car
 ECO.fines=ECO.fines||[];ECO.debt=ECO.debt||0;
 const FINES={offroad:{n:'נסיעה מחוץ לכביש',amt:50},crash:{n:'התנגשות ברכב אחר',amt:150}};
 const INSPECTORS=['הפקח אבי','הפקחית מיכל','הפקח רונן','הפקחית דנה','הפקח יגאל'];
-function onRoad(x,z,m=.4){const h=RH+m;if(Math.abs(x-RX)<h)return true;const test=s=>{const along=s.ax?x:z,across=Math.abs((s.ax?z:x)-s.c);return across<h&&along>s.a-h&&along<s.b+h};
+function onRoad(x,z,m=.4){const h=RH+m;if(Math.abs(x-RX)<h)return true;if(typeof COLONY_ST!=='undefined'&&COLONY_ST.length&&x>100&&x<1200&&z>-910&&z<-440){for(const s of COLONY_ST){const along=s.ax?x:z,across=Math.abs((s.ax?z:x)-s.c);if(across<3.5+m&&along>s.a-3.5&&along<s.b+3.5)return true}}const test=s=>{const along=s.ax?x:z,across=Math.abs((s.ax?z:x)-s.c);return across<h&&along>s.a-h&&along<s.b+h};
   for(const s of STREETS)if(test(s))return true;for(const s of HW_LIST)if(test(s))return true;for(const T of TOWNS){if(Math.abs(x-T.cx)>700||Math.abs(z-T.cz)>700)continue;for(const s of T.streets)if(test(s))return true}return false}
 let INSP=null,offT=0,fineCool=0;
 function patrolMesh(){const M=CAR_MODELS.find(m=>m.id==='family'),g=mkMyCar(M,0xf4f4f0);const stripe=new THREE.MeshStandardMaterial({color:0x2f5fb0}),yel=new THREE.MeshStandardMaterial({color:0xf0c020});

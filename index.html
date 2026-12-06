@@ -123,6 +123,13 @@ select.srch option{color:#222;background:#fff}
 
 #mpBadge{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;direction:rtl}
 .touch #mpBadge{bottom:auto;top:calc(86px + env(safe-area-inset-top,0px));right:12px;font-size:12px}
+#chatBtn{position:fixed;right:170px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;font-size:14px;padding:8px 14px;border-radius:999px;background:var(--panel);backdrop-filter:blur(8px)}
+.touch #chatBtn{bottom:auto;top:calc(124px + env(safe-area-inset-top,0px));right:12px}
+#chatBox{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:8;width:min(440px,calc(100vw - 24px));background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:8px;direction:rtl;display:flex;flex-direction:column;gap:6px}
+.touch #chatBox{bottom:auto;top:calc(60px + env(safe-area-inset-top,0px))}
+#chatList{max-height:180px;overflow:auto;font-size:14px;display:flex;flex-direction:column;gap:3px}
+.chatMsg{background:rgba(255,255,255,.07);border-radius:8px;padding:4px 8px;word-break:break-word}.chatMsg.me{background:rgba(196,154,108,.25)}
+.chatRow{display:flex;gap:6px}.chatRow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
 /* phones and tablets: a compact top bar with a menu */
 #bmenu,#mstat{display:none}
 .touch .keys,.touch #bmin{display:none!important}
@@ -3786,9 +3793,9 @@ function endFlight(){const A=AIRF;AIRF=null;const hud=document.getElementById('a
   setInterval(()=>{const p=document.getElementById('place'),c=document.getElementById('cash');if(p&&c)ms.textContent=p.textContent+' · '+c.textContent},500)}
 // ===================== multiplayer: see other players live =====================
 const MP={room:null,user:null,ents:new Map(),names:{},col:['#e0533a','#2f6fd0','#3aa655','#f0c040','#8e44ad','#d84a8a','#1abc9c'][Math.floor(Math.random()*7)],last:'',uid:null,n:0};
-function mpLabel(E,txt){const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='rgba(20,20,24,.72)';q.beginPath();q.roundRect?q.roundRect(4,8,248,48,22):q.rect(4,8,248,48);q.fill();
-  q.fillStyle=E.col||'#fff';q.beginPath();q.arc(30,32,10,0,7);q.fill();q.fillStyle='#fff';q.font='bold 26px Rubik, Arial';q.textAlign='center';q.textBaseline='middle';q.direction='rtl';q.fillText(String(txt).slice(0,16),140,33);
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(E.label){E.label.material.map.dispose();E.label.material.map=t;E.label.material.needsUpdate=true}else{E.label=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));E.label.scale.set(1.6,.4,1);E.label.renderOrder=9;scene.add(E.label)}E.labTxt=txt}
+function mpLabel(E,txt){const W=String(txt).length>16?768:256;const c=document.createElement('canvas');c.width=W;c.height=64;const q=c.getContext('2d');q.fillStyle='rgba(20,20,24,.72)';q.beginPath();q.roundRect?q.roundRect(4,8,W-8,48,22):q.rect(4,8,W-8,48);q.fill();
+  q.fillStyle=E.col||'#fff';q.beginPath();q.arc(30,32,10,0,7);q.fill();q.fillStyle='#fff';q.font='bold 26px Rubik, Arial';q.textAlign='center';q.textBaseline='middle';q.direction='rtl';q.fillText(String(txt).slice(0,W>256?60:16),W/2+12,33,W-60);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(E.label){E.label.material.map.dispose();E.label.material.map=t;E.label.material.needsUpdate=true}else{E.label=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));E.label.renderOrder=9;scene.add(E.label)}E.label.scale.set(1.6*W/256,.4,1);E.labTxt=txt}
 function mpDrop(E){scene.remove(E.p.g);if(E.car)scene.remove(E.car);if(E.label)scene.remove(E.label)}
 function mpSync(peers){const seen=new Set();let n=0;for(const p of peers){if(p.kind!=='viewer')continue;n++;if(p.sameTab)continue;const s=p.presence||{};if(typeof s.x!=='number'||typeof s.z!=='number')continue;seen.add(p.peer);
     let E=MP.ents.get(p.peer);if(!E){const P=mkPerson(rngT(p.peer.length*31+p.peer.charCodeAt(0)));scene.add(P.g);E={p:P,x:s.x,y:s.y||0,z:s.z,yaw:s.yaw||0,ph:0};P.g.position.set(s.x,s.y||0,s.z);MP.ents.set(p.peer,E)}
@@ -3806,7 +3813,7 @@ function mpTick(dt){for(const [,E] of MP.ents){const s=E.s;if(!s)continue;const 
     if(car){const key=car.m+'|'+car.kind+'|'+car.col;if(E.carKey!==key){if(E.car)scene.remove(E.car);E.car=null;E.carKey=key;try{const M=car.m==='custom'?customModel(car.spec&&typeof car.spec==='object'?car.spec:{kind:car.kind||'sedan',max:150,col:car.col,n:''}):(CAR_MODELS.find(m=>m.id===car.m)||CAR_MODELS[0]);E.car=mkMyCar(M,car.col);scene.add(E.car)}catch(e){E.car=null}}
       if(E.car){E.car.visible=!far;E.car.position.set(car.x,0,car.z);E.car.rotation.y=car.yaw}E.p.g.visible=false}
     else{if(E.car){scene.remove(E.car);E.car=null;E.carKey=null}E.p.g.visible=!far;E.p.g.position.set(E.x,E.y,E.z);E.p.g.rotation.y=E.yaw+Math.PI;if(E.p.legs[0]){E.p.legs[0].rotation.x=sw;E.p.legs[1].rotation.x=-sw}if(E.p.arms[0]){E.p.arms[0].rotation.x=-sw*.7;E.p.arms[1].rotation.x=sw*.7}}
-    const nm=(E.by&&MP.names[E.by])||(E.isMe?'אתה (מכשיר אחר)':E.guest?'אורח':'שחקן');if(nm!==E.labTxt)mpLabel(E,nm);E.label.visible=!far;E.label.position.set(car?car.x:E.x,(car?1.9:E.y+2.15),car?car.z:E.z)}}
+    let nm=(E.by&&MP.names[E.by])||(E.isMe?'אתה (מכשיר אחר)':E.guest?'אורח':'שחקן');if(E.say&&performance.now()<E.say.until)nm='💬 '+nm+': '+E.say.t;if(nm!==E.labTxt)mpLabel(E,nm);E.label.visible=!far;E.label.position.set(car?car.x:E.x,(car?1.9:E.y+2.15),car?car.z:E.z)}}
 (async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const room=await claude.use('room');if(!room)return;MP.room=room;
   MP.user=await claude.use('user').catch(()=>null);if(MP.user&&MP.user.id){try{MP.uid=await MP.user.id()}catch(e){}}
   room.onPeers(ch=>mpSync(ch.peers),()=>{for(const [,E] of MP.ents)mpDrop(E);MP.ents.clear();mpBadge()});setInterval(mpSend,100);
@@ -3820,8 +3827,8 @@ function netClean(s,n){return String(s||'').replace(/[<>&"'\u0000-\u001f]/g,'').
 async function netJoin(code){code=String(code).replace(/\D/g,'').slice(0,8);if(!code)return;NET.code=code;try{await netLoadLib()}catch(e){toast('אין חיבור לאינטרנט לשרת החברים');return}
   if(NET.c){try{NET.c.end(true)}catch(e){}}const topic='mishor-haadama-v1/'+code+'/p/',url=NET.brokers[NET.bi%NET.brokers.length];
   const c=mqtt.connect(url,{clientId:'mh_'+NET.id,connectTimeout:7000,reconnectPeriod:3000,will:{topic:topic+NET.id,payload:'{"bye":1}',qos:0,retain:false}});NET.c=c;let ok=false;
-  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');netStatus();toast(`מחובר לחדר ${code}! מי שנכנס עם אותו קוד יראה אותך`)});
-  c.on('message',(t,m)=>{const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
+  c.on('connect',()=>{ok=true;c.subscribe(topic+'+');c.subscribe('mishor-haadama-v1/'+code+'/c');netStatus();toast(`מחובר לחדר ${code}! מי שנכנס עם אותו קוד יראה אותך`)});
+  c.on('message',(t,m)=>{if(!t.startsWith(topic)){if(t.endsWith('/c')){try{const d=JSON.parse(m.toString());if(d&&d.id&&d.id!==NET.id)chatIncoming('n_'+String(d.id).slice(0,20),d.n,d.t,d.col)}catch(e){}}return}const id=t.slice(topic.length);if(id===NET.id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||d.bye){NET.peers.delete(id);netFeed();return}
     if(typeof d.x!=='number'||typeof d.z!=='number')return;NET.peers.set(id,{d:{x:+d.x,y:+d.y||0,z:+d.z,yaw:+d.yaw||0,col:netClean(d.col,7),car:d.car&&typeof d.car==='object'?{m:netClean(d.car.m,20),kind:netClean(d.car.kind,20),col:+d.car.col||0,x:+d.car.x,z:+d.car.z,yaw:+d.car.yaw||0}:null},n:netClean(d.n,16),t:Date.now()});netFeed()});
   c.on('error',()=>{});c.on('close',()=>netStatus());setTimeout(()=>{if(!ok&&NET.c===c){NET.bi++;netJoin(code)}},8000);
   if(!NET.loop){NET.loop=true;setInterval(netSend,120);setInterval(()=>{const now=Date.now();let ch=false;for(const [k,p] of NET.peers)if(now-p.t>6000){NET.peers.delete(k);ch=true}if(ch)netFeed()},1000);
@@ -3842,6 +3849,26 @@ function openFriends(){openPanel('use');panelMode='friends';cookTEl.textContent=
   document.getElementById('fGo').onclick=()=>netJoin(C.value);document.getElementById('fCopy').onclick=async()=>{const u=new URL(location.href);u.searchParams.set('room',C.value.replace(/\D/g,''));try{await navigator.clipboard.writeText(u.href);toast('הקישור הועתק! שלחו אותו לחברים')}catch(e){prompt('העתיקו את הקישור:',u.href)}};netStatus()}
 if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=document.createElement('button');b.id='bfriends';b.textContent='👥 לשחק עם חברים';b.onclick=()=>openFriends();hb.insertBefore(b,hb.firstChild)}
   try{const r=new URL(location.href).searchParams.get('room');if(r)setTimeout(()=>netJoin(r),1500)}catch(e){}}
+// ===================== chat between players (speech bubbles) =====================
+const CHAT={open:false,list:[],lastSend:0,lastBy:{}};
+function chatOn(){return !!((typeof NET!=='undefined'&&NET.c&&NET.c.connected)||MP.room)}
+function chatUI(){let b=document.getElementById('chatBtn');if(!b){b=document.createElement('button');b.id='chatBtn';b.textContent='💬 צ׳אט';b.onclick=()=>chatToggle();document.body.appendChild(b);
+    const box=document.createElement('div');box.id='chatBox';box.hidden=true;box.innerHTML=`<div id="chatList"></div><div class="chatRow"><input id="chatIn" maxlength="120" placeholder="כותבים הודעה… (Enter לשליחה)" autocomplete="off"><button id="chatSend" class="go">שלח</button><button id="chatX" aria-label="סגור">✕</button></div>`;document.body.appendChild(box);
+    const inp=box.querySelector('#chatIn');inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){chatSend(inp.value);inp.value=''}if(e.key==='Escape')chatToggle(false)};inp.onkeyup=e=>e.stopPropagation();
+    box.querySelector('#chatSend').onclick=()=>{chatSend(inp.value);inp.value='';inp.focus()};box.querySelector('#chatX').onclick=()=>chatToggle(false)}
+  b.hidden=!chatOn()}
+setInterval(chatUI,1000);
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!CHAT.open&&chatOn()&&!cookOpen&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){e.preventDefault();chatToggle(true)}});
+function chatToggle(v){const box=document.getElementById('chatBox');if(!box)return;CHAT.open=v==null?!CHAT.open:v;box.hidden=!CHAT.open;if(CHAT.open){chatRender();box.querySelector('#chatIn').focus()}else document.activeElement&&document.activeElement.blur()}
+function chatRender(){const L=document.getElementById('chatList');if(!L)return;L.textContent='';if(!CHAT.list.length){const d=document.createElement('div');d.className='note';d.textContent='עוד אין הודעות. כתבו משהו לחברים!';L.appendChild(d)}
+  for(const m of CHAT.list.slice(-40)){const d=document.createElement('div');d.className='chatMsg'+(m.me?' me':'');const n=document.createElement('b');n.textContent=m.n+': ';n.style.color=m.col||'#fff';d.appendChild(n);d.appendChild(document.createTextNode(m.t));L.appendChild(d)}L.scrollTop=L.scrollHeight}
+function chatAdd(m){CHAT.list.push(m);if(CHAT.list.length>80)CHAT.list.shift();chatRender();if(!CHAT.open&&!m.me)toast(`💬 ${m.n}: ${m.t}`);if(m.ent){m.ent.say={t:m.t,until:performance.now()+7000}}try{if(!m.me)playBell(81,acx().currentTime,.08)}catch(e){}}
+function chatSend(txt){txt=netClean(txt,120).trim();if(!txt)return;const now=Date.now();if(now-CHAT.lastSend<700)return;CHAT.lastSend=now;const nm=(typeof NET!=='undefined'&&NET.name)||'אני';
+  if(typeof NET!=='undefined'&&NET.c&&NET.c.connected)NET.c.publish('mishor-haadama-v1/'+NET.code+'/c',JSON.stringify({id:NET.id,n:NET.name||'שחקן',t:txt,col:MP.col}));
+  else if(MP.room)MP.room.emit('chat',{t:txt,n:NET.name||'',col:MP.col}).catch(()=>toast('אי אפשר לשלוח הודעות כאן'));
+  chatAdd({n:'אני',t:txt,col:MP.col,me:true});MP.mySay={t:txt,until:performance.now()+7000}}
+function chatIncoming(key,n,t,col){t=netClean(t,120);n=netClean(n,16)||'חבר';if(!t)return;const now=Date.now();if(now-(CHAT.lastBy[key]||0)<500)return;CHAT.lastBy[key]=now;chatAdd({n,t,col:/^#[0-9a-f]{6}$/i.test(col||'')?col:'#fff',ent:MP.ents.get(key)})}
+(async()=>{for(let i=0;i<40&&!MP.room;i++)await new Promise(r=>setTimeout(r,500));if(!MP.room)return;try{MP.room.on('chat',msg=>{if(msg.sameTab)return;const d=msg.data||{};const nm=(msg.by&&MP.names[msg.by])||d.n||'שחקן';chatIncoming(msg.peer,nm,d.t,d.col)},()=>{})}catch(e){}})();
 // ===================== game center: real games on every electronic device =====================
 ECO.best=ECO.best||{};
 const AK={};let ARC=null;

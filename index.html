@@ -475,8 +475,8 @@ document.getElementById('bhome').onclick=()=>{player.x=HX+HW/2+7;player.z=HZ;pla
 const tod=document.getElementById('tod'), todv=document.getElementById('todv'), todk=document.getElementById('todk'), btime=document.getElementById('btime');
 function fmtH(h){const m=Math.floor(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function timeLabel(){todv.textContent=fmtH(hour);const y=sunDirAt(hour).y;todk.textContent=y>.12?'יום':y>-.12?(hour<12?'זריחה':'שקיעה'):'לילה'}
-tod.oninput=()=>{hour=(+tod.value)%24;setTime(hour);updateShadow();timeLabel()};
-btime.onclick=()=>{timeRun=!timeRun;btime.classList.toggle('on',timeRun);btime.textContent=timeRun?'זמן רץ':'זמן עצור'};
+tod.oninput=()=>{if(timeRun){timeRun=false;btime.classList.remove('on');btime.textContent='זמן עצור'}hour=(+tod.value)%24;setTime(hour);updateShadow();timeLabel()};
+btime.onclick=()=>{timeRun=!timeRun;btime.classList.toggle('on',timeRun);btime.textContent=timeRun?'זמן רץ':'זמן עצור';if(timeRun)toast('השעה חזרה להיות משותפת לכל השחקנים')};
 
 const cnv=renderer.domElement, startMsg=document.getElementById('start');
 let dragging=false;
@@ -4654,7 +4654,7 @@ function renderRadio(){const R=RADIO;cookTEl.textContent=R.car?'הרדיו במ�
   document.getElementById('rPow').onclick=()=>{R.on?radioOff():radioOn(R.src||{});renderRadio()}}
 setInterval(()=>{if(RADIO.on&&cookOpen&&panelMode==='radio'&&STATIONS[RADIO.st].id!=='news'){const e=document.getElementById('rLine'),S=RADIO.song;if(e&&S)e.textContent=`עכשיו מתנגן: "${S.name}" · ${S.band}`}},1000);
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
-function useTick(dt){stashTick(dt);rideTick(dt);toyTick(dt);radioTick(dt);eduTick(dt);inspTick(dt);if(SIT&&SIT.swing)player.pitch=Math.sin(performance.now()/450)*.32;{const hv=Math.hypot(player.x-HX,player.z-HZ)<450;if(house.visible!==hv)house.visible=hv}tvT+=dt;let tvOn=0;
+function useTick(dt){stashTick(dt);rideTick(dt);toyTick(dt);radioTick(dt);eduTick(dt);inspTick(dt);if(SIT&&SIT.swing)player.pitch=Math.sin(performance.now()/450)*.32;{const hv=Math.hypot(player.x-HX,player.z-HZ)<450||Math.hypot(player.x+25,player.z-20)<450;if(house.visible!==hv)house.visible=hv}tvT+=dt;let tvOn=0;
   for(const o of placedObjs){const st=o.state||{};if(st.ch){tvOn=st.ch}
     if(o.dyn==='ball'||o.dyn==='car'){const [vx,vz]=o.vel;let nx=o.g.position.x+vx*dt,nz=o.g.position.z+vz*dt;const r=.13;
       const _px=o.g.position.x,_pz=o.g.position.z,_in=(Math.abs(_px-HX)<HW/2&&Math.abs(_pz-HZ)<HD/2)||HOMES.some(h=>_px>h.x0&&_px<h.x1&&_pz>h.z0&&_pz<h.z1),HR=_in?homeRectAt(_px,_pz):(yardRectAt(_px,_pz)||[-1e9,-1e9,1e9,1e9]);const hit=(x,z)=>x<HR[0]+r||x>HR[2]-r||z<HR[1]+r||z>HR[3]-r||colliders.some(c=>c.y0<FL+.25&&c.y1>FL+.05&&x+r>c.x0&&x-r<c.x1&&z+r>c.z0&&z-r<c.z1);
@@ -4797,7 +4797,7 @@ function step(dt){
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   step(dt); kitchenTick(dt); layoutRocks(); drawMap(dt);
-  if(timeRun)hour=(hour+dt/15)%24; setTime(hour); shT+=dt; if(shT>.2){shT=0;updateShadow()}
+  if(timeRun)hour=(Date.now()/15000+15.5)%24; setTime(hour); shT+=dt; if(shT>.2){shT=0;updateShadow()}
   const bobY=player.fly?0:Math.sin(bob*2)*.035, bobX=player.fly?0:Math.cos(bob)*.02;
   camera.position.set(player.x+Math.cos(player.yaw)*bobX,player.y+EYE+bobY+eyeOff,player.z-Math.sin(player.yaw)*bobX);
   if(typeof ECO!=='undefined'&&ECO.wear&&ECO.wear.heels&&!SIT)camera.position.y+=.09;camera.rotation.set(player.pitch,player.yaw,0);if(typeof AIRF!=='undefined'&&AIRF)airCam();else if(typeof BUSRIDE!=='undefined'&&BUSRIDE&&BUSL)busCam();else if(typeof DRIVE!=='undefined'&&DRIVE)driveCam();else if(typeof RIDE!=='undefined'&&RIDE)rideCam();if(typeof BUSL!=='undefined'&&BUSL&&!BUSRIDE)busTick(dt);

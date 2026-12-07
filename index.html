@@ -1820,7 +1820,7 @@ function buildTownHouse(cx,cz,ry,seed){const r=rngT(seed);
     const ns=Math.max(1,Math.floor(D/3.2));for(let i=0;i<ns;i++){const z=-D/2+D*(i+.5)/ns;windowAt(PM,r,W/2+.02,y,z,Math.PI/2,.9,1.1,r()<.35);windowAt(PM,r,-W/2-.02,y,z,-Math.PI/2,.9,1.1,r()<.35)}}
   LB(PM,twMat.doors[Math.floor(r()*twMat.doors.length)],1.0,2.1,.08,0,B+1.05,D/2+.04);LB(PM,twMat.frame,1.2,.08,.1,0,B+2.14,D/2+.04);
   LB(PM,twMat.white,1.7,.1,.9,0,B+2.4,D/2+.45,1);LB(PM,twMat.stone,1.3,.16,.7,0,.08,D/2+.5,.5);
-  if(F===2&&r()<.7){const bx=(r()<.5?-1:1)*W*.22;LB(PM,twMat.white,3.2,.14,1.3,bx,B+2.9,D/2+.65,1);LB(PM,twMat.rail,3.2,.9,.04,bx,B+2.9+.52,D/2+1.28);
+  let BALX=null;if(F===2&&r()<.7){const bx=(r()<.5?-1:1)*W*.22;BALX=bx;LB(PM,twMat.white,3.2,.14,1.3,bx,B+2.9,D/2+.65,1);LB(PM,twMat.rail,3.2,.9,.04,bx,B+2.9+.52,D/2+1.28);
     for(const s of [-1,1])LB(PM,twMat.rail,.04,.9,1.3,bx+s*1.58,B+2.9+.52,D/2+.65);LB(PM,twMat.doors[4],.9,2.1,.06,bx,B+2.9+1.1,D/2+.04)}
   let RISEv=0;if(gable){const rise=RISEv=1.7+r()*.5,run=D/2+.5,a=Math.atan(rise/(D/2)),L=run/Math.cos(a),top=B+H;
     for(const s of [1,-1]){const g=new THREE.BoxGeometry(W+.7,.13,L);scaleUV(g,W+.7,.13,L,1);LG(PM,twMat.tile,g,0,top+rise-run/2*Math.tan(a)+.07,s*run/2,s*a,0,0)}
@@ -1834,7 +1834,7 @@ function buildTownHouse(cx,cz,ry,seed){const r=rngT(seed);
     LB(PM,twMat.rail,1.4,.5,.06,hx,top+.55,hz-.5);LB(PM,twMat.panel,2.0,.05,1.2,hx,top+.75,hz+.45,1,-.5);LB(PM,twMat.rail,2.0,.6,.05,hx,top+.45,hz+.95)}
   // contact shadow
   {const g=new THREE.PlaneGeometry(W+2.4,D+2.4);g.rotateX(-Math.PI/2);LG(PM,twMat.contact,g,0,.005,0)}
-  return {W,D,H:H+B+(gable?2.4:.8),top:B+H,gable,rise:RISEv}}
+  return {W,D,H:H+B+(gable?2.4:.8),top:B+H,gable,rise:RISEv,bal:BALX}}
 function buildLot(cx,cz,ry,seed,lotW){const r=rngT(seed+999),PM=new THREE.Matrix4().compose(_v2.set(cx,0,cz),_q2.setFromEuler(_e2.set(0,ry,0)),_one).clone();
   const hs=buildTownHouse(cx,cz,ry,seed);const front=hs.D/2+4.2;
   // low front wall with a gap for the path, and the path itself
@@ -1848,7 +1848,7 @@ function buildLot(cx,cz,ry,seed,lotW){const r=rngT(seed+999),PM=new THREE.Matrix
   // world-space collision boxes and map footprint
   const cos=Math.round(Math.cos(ry)),sin=Math.round(Math.sin(ry));const toW=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos];
   const box=(lx0,lz0,lx1,lz1,h)=>{const a=toW(lx0,lz0),b=toW(lx1,lz1);colliders.push({x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[1],b[1]),z1:Math.max(a[1],b[1]),y0:0,y1:h})};
-  box(-hs.W/2-.15,-hs.D/2-.15,hs.W/2+.15,hs.D/2+.15,hs.top+(hs.gable?.1:.22));regDoor('h',cx,cz,cos,sin,hs.W,hs.D,.3,Math.max(1,Math.round((hs.top-.3)/2.9)),2.9,seed);{const ra=toW(-hs.W/2-.35,-hs.D/2-.5),rb=toW(hs.W/2+.35,hs.D/2+.5),tp=hs.top,gb=hs.gable,ri=hs.rise,ta=ri/(hs.D/2);
+  box(-hs.W/2-.15,-hs.D/2-.15,hs.W/2+.15,hs.D/2+.15,hs.top+(hs.gable?.1:.22));regDoor('h',cx,cz,cos,sin,hs.W,hs.D,.3,Math.max(1,Math.round((hs.top-.3)/2.9)),2.9,seed).bal=hs.bal;{const ra=toW(-hs.W/2-.35,-hs.D/2-.5),rb=toW(hs.W/2+.35,hs.D/2+.5),tp=hs.top,gb=hs.gable,ri=hs.rise,ta=ri/(hs.D/2);
     addRoof({r:[Math.min(ra[0],rb[0]),Math.min(ra[1],rb[1]),Math.max(ra[0],rb[0]),Math.max(ra[1],rb[1])],h:gb?(x,z)=>{const lz=(x-cx)*sin+(z-cz)*cos;return tp+ri-Math.abs(lz)*ta+.13}:()=>tp+.22})}
   box(-lotW/2,front-.13,-gw/2,front+.13,.7);box(gw/2,front-.13,lotW/2,front+.13,.7);
   for(const s of [-1,1])box(s*lotW/2-.13,front-hs.D-3.2,s*lotW/2+.13,front,.7);
@@ -2061,7 +2061,7 @@ function buildTown(T){const g=new THREE.Group();scene.add(g);const d0=DOORS.leng
   const r=rngT(T.id.length*31+5);T.people=[];for(let i=0;i<T.pop;i++){const kid=r()<.18,p=mkPerson(r,kid),w=T.walks[Math.floor(r()*T.walks.length)];if(!w)break;
     const alongX=(w[2]-w[0])>(w[3]-w[1]),len=alongX?w[2]-w[0]:w[3]-w[1];
     Object.assign(p,{w,alongX,t:r()*len,dir:r()<.5?1:-1,lat:(r()-.5)*1.2,sp:(kid?1.25:1)*(1.05+r()*.45),ph:r()*6,pause:0,talk:0,owl:r()<.2,yaw:0});scene.add(p.g);PEOPLE.push(p);T.people.push(p)}}
-function unloadTown(T){if(!T.loaded)return;if(T.doors){for(const D of T.doors){if(typeof tdFree==='function'){tdFree(D.open);if(D.apts)for(const k in D.apts)tdFree(D.apts[k])}const i=DOORS.indexOf(D);if(i>=0)DOORS.splice(i,1)}T.doors=null}if(T.roofs){for(const R of T.roofs)dropRoof(R);T.roofs=null}const cs=new Set(T.cols),hs=new Set(T.houses),ws=new Set(T.walks),ps=new Set(T.people);
+function unloadTown(T){if(!T.loaded)return;if(T.doors){for(const D of T.doors){if(typeof tdFree==='function'){tdFree(D.open);tdFree(D.upper);if(D.apts)for(const k in D.apts)tdFree(D.apts[k])}const i=DOORS.indexOf(D);if(i>=0)DOORS.splice(i,1)}T.doors=null}if(T.roofs){for(const R of T.roofs)dropRoof(R);T.roofs=null}const cs=new Set(T.cols),hs=new Set(T.houses),ws=new Set(T.walks),ps=new Set(T.people);
   for(let i=colliders.length-1;i>=0;i--)if(cs.has(colliders[i]))colliders.splice(i,1);
   for(let i=TOWN.houses.length-1;i>=0;i--)if(hs.has(TOWN.houses[i]))TOWN.houses.splice(i,1);
   for(let i=TOWN.walks.length-1;i>=0;i--)if(ws.has(TOWN.walks[i]))TOWN.walks.splice(i,1);
@@ -2975,7 +2975,7 @@ const PROPS=[
 ECO.homes=ECO.homes||{};ECO.cars=ECO.cars||[];
 const HOMES=[];
 function curLevel(){return Math.max(0,Math.round((player.y-FL)/3.2))}
-function curFloorY(){if(typeof INSIDE_APT!=='undefined'&&INSIDE_APT)return INSIDE_APT.y;return FL+curLevel()*3.2}
+function curFloorY(){if(typeof INSIDE_APT!=='undefined'&&INSIDE_APT)return INSIDE_APT.y;{const rf=roofAt(player.x,player.z,player.y);if(rf&&rf.R.tag==='td')return rf.h}return FL+curLevel()*3.2}
 function homeRectAt(x,z){if(Math.abs(x-HX)<HW/2-WT&&Math.abs(z-HZ)<HD/2-WT)return IN0;const lv=curLevel();const h=HOMES.find(h=>x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1&&(h.level==null||h.level===lv))||HOMES.find(h=>x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1);return h?[h.x0,h.z0,h.x1,h.z1]:IN0}
 function reserveProp(P){const T=TOWNS.find(t=>t.id===P.town);const lots=townLots(T).filter(L=>L.s.ax===0&&!L.isTower);
   lots.sort((a,b)=>(Math.abs(a.t-T.cz)+Math.abs(a.s.c-T.cx)*.2)-(Math.abs(b.t-T.cz)+Math.abs(b.s.c-T.cx)*.2));const L=lots[Math.min(2,lots.length-1)];if(!L)return;
@@ -4005,9 +4005,31 @@ function tdInterior(D,y0,h,doorGap){const g=new THREE.Group(),r=tdRect(D,.35),w=
     else{const x=side[0]<0?r[0]:r[2];if(isFront&&doorGap){seg(x-T,r[1],x+T,dz-.6);seg(x-T,dz+.6,x+T,r[3])}else seg(x-T,r[1],x+T,r[3])}}
   scene.add(g);const R=addRoof({r:[r[0],r[1],r[2],r[3]],h:()=>y0,tag:'td'});const hm={x0:r[0]+.2,z0:r[1]+.2,x1:r[2]-.2,z1:r[3]-.2,level:null,td:D.id};HOMES.push(hm);
   return {g,cols,R,hm,door:[dx,dz],y0}}
-function tdFree(I){if(!I)return;scene.remove(I.g);for(const c of I.cols){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1)}dropRoof(I.R);const i=HOMES.indexOf(I.hm);if(i>=0)HOMES.splice(i,1)}
+
+// the upper floor of a two-storey town house: stairs inside, a second floor, and the balcony when the house has one
+function tdUpper(D){const g=new THREE.Group(),cols=[],roofs=[],{cx,cz,cos,sin,W,B}=D,DD=D.D,toW=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos],toL=(x,z)=>[(x-cx)*cos-(z-cz)*sin,(x-cx)*sin+(z-cz)*cos];
+  const lrect=(a,b,c,d)=>{const p=toW(a,b),q=toW(c,d);return [Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]};
+  const lbox=(m,lx,ly,lz,w,h,d,col)=>{const sw=Math.abs(sin)===1,e=new THREE.Mesh(new THREE.BoxGeometry(sw?d:w,h,sw?w:d),m),p=toW(lx,lz);e.position.set(p[0],ly,p[1]);g.add(e);if(col){const c={x0:p[0]-(sw?d:w)/2,x1:p[0]+(sw?d:w)/2,z0:p[1]-(sw?w:d)/2,z1:p[1]+(sw?w:d)/2,y0:ly-h/2,y1:ly+h/2};colliders.push(c);cols.push(c)}return e};
+  const y1=B+2.9,H2=2.75,iw=W/2-.35,id=DD/2-.35,wood=mc(0x8a5a36,{roughness:.7}),inner=new THREE.MeshStandardMaterial({map:plasterT,color:0xf3ede2,side:THREE.BackSide,roughness:.9});
+  // stairs along the back wall
+  const sx0=-iw+.2,sx1=sx0+4.4,sz0=-id+.15,sz1=sz0+1,n=15;for(let i=0;i<n;i++){const t=(i+1)/n;lbox(wood,sx0+(sx1-sx0)*(i+.5)/n,B+t*2.9/2,(sz0+sz1)/2,(sx1-sx0)/n+.02,t*2.9,sz1-sz0)}
+  roofs.push(addRoof({r:lrect(sx0,sz0,sx1,sz1),h:(x,z)=>{const l=toL(x,z),t=(l[0]-sx0)/(sx1-sx0);return t<0?B:B+Math.min(n,Math.floor(Math.max(0,t)*n)+1)*2.9/n},tag:'td'}));
+  // upper floor: floor, room, light
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sin)===1?2*id:2*iw,.08,Math.abs(sin)===1?2*iw:2*id),mc(0xb07a4a,{roughness:.6}));fl.position.set(cx,y1-.04,cz);g.add(fl);
+  const room=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sin)===1?2*id:2*iw,H2,Math.abs(sin)===1?2*iw:2*id),inner);room.position.set(cx,y1+H2/2,cz);g.add(room);
+  const li=new THREE.Mesh(new THREE.BoxGeometry(1,.03,1),M_({color:0xffffff,emissive:0xfff3dc,emissiveIntensity:1}));li.position.set(cx,y1+H2-.05,cz);g.add(li);
+  roofs.push(addRoof({r:lrect(-iw,-id,iw,id),h:()=>y1,tag:'td'}));
+  // upper walls (the balcony door leaves a gap in the front wall)
+  const wy=y1+H2/2,T=.2,bal=D.bal;lbox(inner,0,wy,-id,2*iw,H2,T,1).visible=false;lbox(inner,-iw,wy,0,T,H2,2*id,1).visible=false;lbox(inner,iw,wy,0,T,H2,2*id,1).visible=false;
+  if(bal==null)lbox(inner,0,wy,id,2*iw,H2,T,1).visible=false;else{const a=bal-.55,b=bal+.55;lbox(inner,(-iw+a)/2,wy,id,a+iw,H2,T,1).visible=false;lbox(inner,(b+iw)/2,wy,id,iw-b,H2,T,1).visible=false;
+    const dr=lbox(mc(0x6a4a30),bal,y1+1.05,id-.02,1.05,2.1,.05);
+    roofs.push(addRoof({r:lrect(bal-1.55,DD/2-.1,bal+1.55,DD/2+1.25),h:()=>y1+.07,tag:'td'}));
+    for(const s of [-1,1])lbox(inner,bal+s*1.58,y1+.5,DD/2+.65,.05,1,1.3,1).visible=false;lbox(inner,bal,y1+.5,DD/2+1.28,3.2,1,.05,1).visible=false}
+  scene.add(g);const r=lrect(-iw,-id,iw,id),hm={x0:r[0]+.2,z0:r[1]+.2,x1:r[2]-.2,z1:r[3]-.2,level:null,td:D.id};HOMES.push(hm);
+  return {g,cols,R:roofs[0],R2:roofs.slice(1),hm}}
+function tdFree(I){if(!I)return;scene.remove(I.g);for(const c of I.cols){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1)}dropRoof(I.R);for(const R of (I.R2||[]))dropRoof(R);const i=HOMES.indexOf(I.hm);if(i>=0)HOMES.splice(i,1)}
 function tdOpen(D){if(D.open)return;const r=tdRect(D,-.25);for(let i=colliders.length-1;i>=0;i--){const c=colliders[i];if(Math.abs((c.x0+c.x1)/2-D.cx)<.4&&Math.abs((c.z0+c.z1)/2-D.cz)<.4&&c.x1-c.x0>4&&c.z1-c.z0>4&&c.y0<.5){colliders.splice(i,1);D.bigCol=c}}
-  D.open=tdInterior(D,D.B,2.85,true)}
+  D.open=tdInterior(D,D.B,2.85,true);if(D.F>1)D.upper=tdUpper(D)}
 function aptEnter(D,k){let I=(D.apts=D.apts||{})[k];const y0=D.B+(k-1)*D.FH+.05;if(!I){I=D.apts[k]=tdInterior(D,y0,D.FH-.25,false)}
   for(const c of colliders)if(!c.bld&&Math.abs((c.x0+c.x1)/2-D.cx)<.7&&Math.abs((c.z0+c.z1)/2-D.cz)<.7&&c.x1-c.x0>6)c.bld=D.id;
   const f=tdFront(D),r=tdRect(D,.35),ix=D.cx+f[0]*(((r[2]-r[0])/2)-1.3),iz=D.cz+f[1]*(((r[3]-r[1])/2)-1.3);INSIDE_BLD=D.id;INSIDE_APT={D,k,y:y0,ex:ix,ez:iz};

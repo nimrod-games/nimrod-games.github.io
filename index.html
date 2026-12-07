@@ -514,7 +514,10 @@ function waterDepth(x,z){if(z>3300&&z<6800&&mtnMask(x,z)<.02)return Math.min(1.3
 function inWater(x,z){return waterDepth(x,z)>0}
 
 // ---------- walkable roofs ----------
-var COLONY_ST=[];const ROOFS=[],ROOFG=new Map();
+var COLONY_ST=[];var DOORS=[];
+function regDoor(kind,cx,cz,cos,sin,W,D,B,F,FH,seed){const d={id:kind+Math.round(cx)+'_'+Math.round(cz),kind,cx,cz,cos,sin,W,D,B,F,FH,seed,dx:cx+(D/2+1.1)*sin,dz:cz+(D/2+1.1)*cos};DOORS.push(d);
+  try{if(kind==='h'&&ECO.townOwned&&ECO.townOwned[d.id])setTimeout(()=>{if(DOORS.includes(d)&&typeof tdOpen==='function')tdOpen(d)},0)}catch(e){}return d}
+const ROOFS=[],ROOFG=new Map();
 function addRoof(R){R.cells=[];for(let i=Math.floor(R.r[0]/40);i<=Math.floor(R.r[2]/40);i++)for(let j=Math.floor(R.r[1]/40);j<=Math.floor(R.r[3]/40);j++){const k=i+','+j;if(!ROOFG.has(k))ROOFG.set(k,[]);ROOFG.get(k).push(R);R.cells.push(k)}ROOFS.push(R);return R}
 function dropRoof(R){for(const k of R.cells){const L=ROOFG.get(k),j=L.indexOf(R);if(j>=0)L.splice(j,1)}const i=ROOFS.indexOf(R);if(i>=0)ROOFS.splice(i,1)}
 function dropRoofs(tag){for(let i=ROOFS.length-1;i>=0;i--){const R=ROOFS[i];if(R.tag!==tag)continue;for(const k of R.cells){const L=ROOFG.get(k),j=L.indexOf(R);if(j>=0)L.splice(j,1)}ROOFS.splice(i,1)}}
@@ -738,7 +741,7 @@ function updateShadow(){const s=U.uSun.value,ys=Math.max(s.y,.035);
     const h=hull(set.pts.map(p=>[p[0]-s.x*p[1]/ys,p[2]-s.z*p[1]/ys]));
     const shape=new THREE.Shape(h.map(p=>new THREE.Vector2(p[0],-p[1])));
     set.mesh.geometry.dispose();set.mesh.geometry=new THREE.ShapeGeometry(shape)}}
-function blocked(x,z){const f=player.y;for(const c of colliders){if(c.y1<=f+.3||c.y0>=f+1.85)continue;
+function blocked(x,z){const f=player.y;for(const c of colliders){if(c.y1<=f+.3||c.y0>=f+1.85)continue;if(c.bld&&c.bld===INSIDE_BLD)continue;
   if(x+PR>c.x0&&x-PR<c.x1&&z+PR>c.z0&&z-PR<c.z1)return true}
   if(typeof CARS!=='undefined'&&f<1.5&&carBlocks(x,z))return true;
   if(typeof ownCarBlocks==='function'&&ownCarBlocks(x,z,PR,f))return true;
@@ -940,6 +943,7 @@ function kitchenTick(dt){
   else if(!cookOpen&&typeof nearMyCar==='function'&&(myCarT=nearMyCar())){act='car';hl='לנסוע ב'+carName(myCarT)}
   else if(!cookOpen&&typeof nearTeacher==='function'&&(curEdu=nearTeacher())){act='edu';hl='לדבר עם '+curEdu.teacher}
   else if(!cookOpen&&typeof nearAirDesk==='function'&&(roomT=nearAirDesk())){act='room';hl=roomT.lab}
+  else if(!cookOpen&&typeof nearTownDoor==='function'&&(roomT=nearTownDoor())){act='room';hl=roomT.lab}
   else if(!cookOpen&&typeof nearFerry==='function'&&(roomT=nearFerry())){act='room';hl=roomT.lab}
   else if(!cookOpen&&typeof nearBusStop==='function'&&(roomT=nearBusStop())){act='room';hl=roomT.lab}
   else if(!cookOpen&&typeof nearRoomDoor==='function'&&(roomT=nearRoomDoor())){act='room';hl=roomT.lab}
@@ -1844,7 +1848,7 @@ function buildLot(cx,cz,ry,seed,lotW){const r=rngT(seed+999),PM=new THREE.Matrix
   // world-space collision boxes and map footprint
   const cos=Math.round(Math.cos(ry)),sin=Math.round(Math.sin(ry));const toW=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos];
   const box=(lx0,lz0,lx1,lz1,h)=>{const a=toW(lx0,lz0),b=toW(lx1,lz1);colliders.push({x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[1],b[1]),z1:Math.max(a[1],b[1]),y0:0,y1:h})};
-  box(-hs.W/2-.15,-hs.D/2-.15,hs.W/2+.15,hs.D/2+.15,hs.top+(hs.gable?.1:.22));{const ra=toW(-hs.W/2-.35,-hs.D/2-.5),rb=toW(hs.W/2+.35,hs.D/2+.5),tp=hs.top,gb=hs.gable,ri=hs.rise,ta=ri/(hs.D/2);
+  box(-hs.W/2-.15,-hs.D/2-.15,hs.W/2+.15,hs.D/2+.15,hs.top+(hs.gable?.1:.22));regDoor('h',cx,cz,cos,sin,hs.W,hs.D,.3,Math.max(1,Math.round((hs.top-.3)/2.9)),2.9,seed);{const ra=toW(-hs.W/2-.35,-hs.D/2-.5),rb=toW(hs.W/2+.35,hs.D/2+.5),tp=hs.top,gb=hs.gable,ri=hs.rise,ta=ri/(hs.D/2);
     addRoof({r:[Math.min(ra[0],rb[0]),Math.min(ra[1],rb[1]),Math.max(ra[0],rb[0]),Math.max(ra[1],rb[1])],h:gb?(x,z)=>{const lz=(x-cx)*sin+(z-cz)*cos;return tp+ri-Math.abs(lz)*ta+.13}:()=>tp+.22})}
   box(-lotW/2,front-.13,-gw/2,front+.13,.7);box(gw/2,front-.13,lotW/2,front+.13,.7);
   for(const s of [-1,1])box(s*lotW/2-.13,front-hs.D-3.2,s*lotW/2+.13,front,.7);
@@ -2011,7 +2015,7 @@ function buildApartment(cx,cz,ry,seed,city){const r=rngT(seed);const W=14+r()*6,
   {const g=new THREE.PlaneGeometry(W+3,D+3);g.rotateX(-Math.PI/2);LG(PM,twMat.contact,g,0,.005,0)}
   const cos=Math.round(Math.cos(ry)),sin=Math.round(Math.sin(ry));const toW=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos];
   const a=toW(-W/2-.2,-D/2-.2),b=toW(W/2+.2,D/2+.2);const rect=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
-  colliders.push({x0:rect[0],x1:rect[2],z0:rect[1],z1:rect[3],y0:0,y1:top+.24});TOWN.houses.push(rect);addRoof({r:rect,h:()=>top+.24});
+  colliders.push({x0:rect[0],x1:rect[2],z0:rect[1],z1:rect[3],y0:0,y1:top+.24});TOWN.houses.push(rect);addRoof({r:rect,h:()=>top+.24});regDoor('a',cx,cz,cos,sin,W,D,B,F,FH,seed);
   // street trees
   for(const s of [-1,1]){const tx=s*(W/2+2),tz=D/2+3.4;LG(PM,twMat.trunk,new THREE.CylinderGeometry(.11,.16,2.4,7),tx,1.2,tz);
     LG(PM,r()<.5?twMat.leaf:twMat.leaf2,new THREE.IcosahedronGeometry(1.5,1),tx,3.1,tz,0,r()*3,0,new THREE.Vector3(1,.85,1));const p=toW(tx,tz);colliders.push({x0:p[0]-.15,x1:p[0]+.15,z0:p[1]-.15,z1:p[1]+.15,y0:0,y1:3})}}
@@ -2032,7 +2036,7 @@ function buildLOD(T){const lots=townLots(T);const g=new THREE.Group();const n=lo
     M4.compose(V(L.x,H/2,L.z),q,V(W,H,D));walls.setMatrixAt(i,M4);if(!L.isApt&&r()<.6){M4.compose(V(L.x,H+.6,L.z),q,V(W+.6,1.2,D+.6));roofs.setMatrixAt(ri++,M4)}});
   roofs.count=ri;g.add(walls);g.add(roofs);walls.frustumCulled=roofs.frustumCulled=false;scene.add(g);T.lod=g}
 // full build when the player comes near
-function buildTown(T){const g=new THREE.Group();scene.add(g);const r0=ROOFS.length,c0=colliders.length,h0=TOWN.houses.length,w0=TOWN.walks.length;
+function buildTown(T){const g=new THREE.Group();scene.add(g);const d0=DOORS.length,r0=ROOFS.length,c0=colliders.length,h0=TOWN.houses.length,w0=TOWN.walks.length;
   for(const k in MERGE)delete MERGE[k];
   for(const s of T.streets){if(s.skip)continue;const segs=[];
     if(s.ax===1){let cur=s.a;for(const c of T.streets.filter(o=>o.ax===0).map(o=>o.c).sort((p,q)=>p-q)){if(c-RH>cur)segs.push([cur,c-RH]);cur=c+RH}if(cur<s.b)segs.push([cur,s.b])}
@@ -2052,12 +2056,12 @@ function buildTown(T){const g=new THREE.Group();scene.add(g);const r0=ROOFS.leng
     for(const [st,y] of [[s,2.75],[o,2.4]]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.3,.32,.03),signMat(st.n));m.position.set(x,y,z);if(st.ax===0)m.rotation.y=Math.PI/2;g.add(m)}}
   crosswalksFor(T.streets);
   bakeMerge(g);
-  T.walks=TOWN.walks.slice(w0);T.cols=colliders.slice(c0);T.roofs=ROOFS.slice(r0);T.houses=TOWN.houses.slice(h0);T.group=g;T.loaded=true;if(T.lod)T.lod.visible=false;
+  T.walks=TOWN.walks.slice(w0);T.cols=colliders.slice(c0);T.roofs=ROOFS.slice(r0);T.doors=DOORS.slice(d0);T.houses=TOWN.houses.slice(h0);T.group=g;T.loaded=true;if(T.lod)T.lod.visible=false;
   for(const s of T.streets)ALLST.push(s);
   const r=rngT(T.id.length*31+5);T.people=[];for(let i=0;i<T.pop;i++){const kid=r()<.18,p=mkPerson(r,kid),w=T.walks[Math.floor(r()*T.walks.length)];if(!w)break;
     const alongX=(w[2]-w[0])>(w[3]-w[1]),len=alongX?w[2]-w[0]:w[3]-w[1];
     Object.assign(p,{w,alongX,t:r()*len,dir:r()<.5?1:-1,lat:(r()-.5)*1.2,sp:(kid?1.25:1)*(1.05+r()*.45),ph:r()*6,pause:0,talk:0,owl:r()<.2,yaw:0});scene.add(p.g);PEOPLE.push(p);T.people.push(p)}}
-function unloadTown(T){if(!T.loaded)return;if(T.roofs){for(const R of T.roofs)dropRoof(R);T.roofs=null}const cs=new Set(T.cols),hs=new Set(T.houses),ws=new Set(T.walks),ps=new Set(T.people);
+function unloadTown(T){if(!T.loaded)return;if(T.doors){for(const D of T.doors){if(typeof tdFree==='function'){tdFree(D.open);if(D.apts)for(const k in D.apts)tdFree(D.apts[k])}const i=DOORS.indexOf(D);if(i>=0)DOORS.splice(i,1)}T.doors=null}if(T.roofs){for(const R of T.roofs)dropRoof(R);T.roofs=null}const cs=new Set(T.cols),hs=new Set(T.houses),ws=new Set(T.walks),ps=new Set(T.people);
   for(let i=colliders.length-1;i>=0;i--)if(cs.has(colliders[i]))colliders.splice(i,1);
   for(let i=TOWN.houses.length-1;i>=0;i--)if(hs.has(TOWN.houses[i]))TOWN.houses.splice(i,1);
   for(let i=TOWN.walks.length-1;i>=0;i--)if(ws.has(TOWN.walks[i]))TOWN.walks.splice(i,1);
@@ -2180,7 +2184,7 @@ function buildTower(cx,cz,ry,seed){const r=rngT(seed);const W=18+r()*4,D=17+r()*
   {const g=new THREE.PlaneGeometry(W+5,D+5);g.rotateX(-Math.PI/2);LG(PM,twMat.contact,g,0,.005,0)}
   const cos=Math.round(Math.cos(ry)),sin=Math.round(Math.sin(ry));const toW=(lx,lz)=>[cx+lx*cos+lz*sin,cz-lx*sin+lz*cos];
   const a=toW(-W/2-.6,-D/2-.6),b=toW(W/2+.6,D/2+.6);const rect=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
-  colliders.push({x0:rect[0],x1:rect[2],z0:rect[1],z1:rect[3],y0:0,y1:H+.8});TOWN.houses.push(rect);addRoof({r:rect,h:()=>H+.8})}
+  colliders.push({x0:rect[0],x1:rect[2],z0:rect[1],z1:rect[3],y0:0,y1:H+.8});TOWN.houses.push(rect);addRoof({r:rect,h:()=>H+.8});regDoor('t',cx,cz,cos,sin,W,D,5.3,F,3.4,seed)}
 
 // ===================== traffic: cars, vans and buses on the roads =====================
 const CAR_N=34,PAINTS=[0xe9e9e6,0x1d1d20,0x8a9097,0xb52a22,0x2a4f8a,0x2f5d3e,0xd9c9a3,0x6a1f2a,0xc8c8c4,0x3a3c40,0xe0a020];
@@ -2971,7 +2975,7 @@ const PROPS=[
 ECO.homes=ECO.homes||{};ECO.cars=ECO.cars||[];
 const HOMES=[];
 function curLevel(){return Math.max(0,Math.round((player.y-FL)/3.2))}
-function curFloorY(){return FL+curLevel()*3.2}
+function curFloorY(){if(typeof INSIDE_APT!=='undefined'&&INSIDE_APT)return INSIDE_APT.y;return FL+curLevel()*3.2}
 function homeRectAt(x,z){if(Math.abs(x-HX)<HW/2-WT&&Math.abs(z-HZ)<HD/2-WT)return IN0;const lv=curLevel();const h=HOMES.find(h=>x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1&&(h.level==null||h.level===lv))||HOMES.find(h=>x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1);return h?[h.x0,h.z0,h.x1,h.z1]:IN0}
 function reserveProp(P){const T=TOWNS.find(t=>t.id===P.town);const lots=townLots(T).filter(L=>L.s.ax===0&&!L.isTower);
   lots.sort((a,b)=>(Math.abs(a.t-T.cz)+Math.abs(a.s.c-T.cx)*.2)-(Math.abs(b.t-T.cz)+Math.abs(b.s.c-T.cx)*.2));const L=lots[Math.min(2,lots.length-1)];if(!L)return;
@@ -3559,7 +3563,7 @@ function furnishRoom(q){const T=ROOM_TYPES[q.type]||ROOM_TYPES.empty,G=roomGeo(q
   for(const rec of recs){ECO.placed.push(rec);addPlaced(rec)}return recs.length}
 ECO.rooms.forEach(buildRoom);
 function nearRoomDoor(){if(curLevel()!==0||PLACING)return null;for(const B of ROOM_BUILT){const G=B.G;if(Math.hypot(player.x-G.hp.x,player.z-G.hp.z)<.9)return {to:G.rp,lab:'להיכנס ל'+(B.q.n||ROOM_TYPES[B.q.type].n),B};if(Math.hypot(player.x-G.rp.x,player.z-G.rp.z)<.9)return {to:G.hp,lab:'לחזור ל'+(B.h.key==='main'?'בית':hn(B.h.n)),B}}return null}
-function goRoom(t){if(t.air){openAirDesk();return}if(t.ferry){rideFerry(t.ferry);return}if(t.bus){if(t.bus==='off')busGetOff();else if(t.bus==='board')busBoard();else if(t.bus==='stop')openStopPanel(t.S);return}if(t.y!=null){player.x=t.to.x;player.z=t.to.z;player.y=t.y+.02;player.vy=0;try{knock(2)}catch(e){}return}const from={x:player.x,z:player.z},d=Math.hypot(t.to.x-from.x,t.to.z-from.z)||1;player.x=t.to.x+(t.to.x-from.x)/d*.35;player.z=t.to.z+(t.to.z-from.z)/d*.35;player.yaw=Math.atan2(-(t.to.x-from.x),-(t.to.z-from.z));try{knock(1)}catch(e){}}
+function goRoom(t){if(t.td){if(t.td==='exit')aptExit();else knockDoor(t.td);return}if(t.air){openAirDesk();return}if(t.ferry){rideFerry(t.ferry);return}if(t.bus){if(t.bus==='off')busGetOff();else if(t.bus==='board')busBoard();else if(t.bus==='stop')openStopPanel(t.S);return}if(t.y!=null){player.x=t.to.x;player.z=t.to.z;player.y=t.y+.02;player.vy=0;try{knock(2)}catch(e){}return}const from={x:player.x,z:player.z},d=Math.hypot(t.to.x-from.x,t.to.z-from.z)||1;player.x=t.to.x+(t.to.x-from.x)/d*.35;player.z=t.to.z+(t.to.z-from.z)/d*.35;player.yaw=Math.atan2(-(t.to.x-from.x),-(t.to.z-from.z));try{knock(1)}catch(e){}}
 function roomForm(qtxt,hkey){const F=document.getElementById('bForm');if(!F)return;const homes=roomHomes();const t=norm(qtxt||'');let type='bedroom';
   for(const [k,T] of Object.entries(ROOM_TYPES))if(t&&(norm(T.n).split(' ').some(w=>w.length>2&&w!=='חדר'&&t.includes(w))||T.kw.split(' ').some(w=>t.includes(norm(w))))){type=k;break}
   const S={home:hkey||homes[0].key,type,size:'M',n:''};if(t&&type==='bedroom'&&!/שינה|מיטה/.test(t)&&t.replace('חדר','').trim().length>1){S.type='empty';S.n=qtxt.trim().slice(0,24)}
@@ -3920,14 +3924,15 @@ function khDrop(v){for(const g of v.g)phRemove(g);v.g=[]}
 function khSet(id,d,noSave){if(!khValid(d))return;const n=netClean(d.n,16)||'שחקן',hs=Array.isArray(d.hs)?d.hs.filter(h=>Array.isArray(h)&&(h.length===4||h.length===5)&&h.every(v=>typeof v==='number'&&isFinite(v))).slice(0,8):[];
   const keys=Array.isArray(d.keys)?d.keys.filter(k=>typeof k==='string'&&/^[a-z0-9]{6,12}$/.test(k)).slice(0,30):[],items=Array.isArray(d.items)?d.items.filter(it=>Array.isArray(it)&&it.length===5&&typeof it[0]==='string'&&FURN[it[0]]&&it.slice(1).every(v=>typeof v==='number'&&isFinite(v))&&Math.abs(it[1]-d.hx)<6&&Math.abs(it[2]-d.hz)<7).slice(0,150):[];
   const had=KH.map.get(id),hadKey=had&&had.d.keys&&had.d.keys.includes(NET.id);
-  const clean={n,hx:d.hx,hz:d.hz,hs,keys,items},key=JSON.stringify(clean),old=KH.map.get(id);if(old&&old.key===key)return;if(old)khDrop(old);
+  const own=Array.isArray(d.own)?d.own.filter(o=>typeof o==='string'&&/^[hat]-?\d+_-?\d+(#\d+)?$/.test(o)).slice(0,60):[];
+  const clean={n,hx:d.hx,hz:d.hz,hs,keys,items,own},key=JSON.stringify(clean),old=KH.map.get(id);if(old&&old.key===key)return;if(old)khDrop(old);
   const v={d:clean,key,g:[]};KH.map.set(id,v);
   const mine=Math.abs(d.hx-HX)<1&&Math.abs(d.hz-HZ)<1,taken=[...KH.map.entries()].some(([k,o])=>k!==id&&o.g.length&&Math.abs(o.d.hx-d.hx)<1&&Math.abs(o.d.hz-d.hz)<1);
   const iHave=keys.includes(NET.id);if(iHave&&!hadKey&&!noSave)toast(`🔑 ${n} נתן לך מפתח לבית שלו! אפשר להיכנס`);if(!iHave&&hadKey&&!noSave)toast(`${n} לקח בחזרה את המפתח לבית שלו`);
   if(!mine&&!taken){v.g.push(iHave?peerHouseOpen(d.hx,d.hz,n,items):peerHouse(d.hx,d.hz,n));for(const h of hs)v.g.push(peerHouse(h[0],h[1],n,Math.min(14,Math.max(4,h[2])),Math.min(14,Math.max(4,h[3])),h[4]===-1?-1:1))}
   if(!noSave)khSave()}
 function khSave(){try{const o={};let c=0;for(const [id,v] of KH.map){if(c++>200)break;o[id]=v.d}localStorage.setItem('mishor-known-houses',JSON.stringify(o))}catch(e){}}
-function khPublish(force){if(!NET.c||!NET.c.connected)return;const d={n:NET.name||'שחקן',hx:HX,hz:HZ,hs:myExtraHouses(),keys:Object.keys(ECO.keys||{}).slice(0,30),items:myHouseItems()},k=JSON.stringify(d);if(!force&&k===KH.last)return;KH.last=k;NET.c.publish('mishor-haadama-v1/'+NET.code+'/h/'+NET.id,k,{retain:true})}
+function khPublish(force){if(!NET.c||!NET.c.connected)return;const d={n:NET.name||'שחקן',hx:HX,hz:HZ,hs:myExtraHouses(),keys:Object.keys(ECO.keys||{}).slice(0,30),items:myHouseItems(),own:Object.keys(ECO.townOwned||{}).slice(0,60)},k=JSON.stringify(d);if(!force&&k===KH.last)return;KH.last=k;NET.c.publish('mishor-haadama-v1/'+NET.code+'/h/'+NET.id,k,{retain:true})}
 setInterval(()=>{for(const [,v] of KH.map)for(const g of v.g)g.visible=Math.hypot(g.position.x-player.x,g.position.z-player.z)<900;khPublish(false)},3000);
 if(typeof netAvailable==='function'&&netAvailable()){try{const o=JSON.parse(localStorage.getItem('mishor-known-houses')||'{}');for(const id in o)khSet(id,o[id],true)}catch(e){}}
 
@@ -3956,6 +3961,58 @@ function chatSend(txt){txt=netClean(txt,120).trim();if(!txt)return;const now=Dat
   chatAdd({n:'אני',t:txt,col:MP.col,me:true});MP.mySay={t:txt,until:performance.now()+7000}}
 function chatIncoming(key,n,t,col){t=netClean(t,120);n=netClean(n,16)||'חבר';if(!t)return;const now=Date.now();if(now-(CHAT.lastBy[key]||0)<500)return;CHAT.lastBy[key]=now;chatAdd({n,t,col:/^#[0-9a-f]{6}$/i.test(col||'')?col:'#fff',ent:MP.ents.get(key)})}
 (async()=>{for(let i=0;i<40&&!MP.room;i++)await new Promise(r=>setTimeout(r,500));if(!MP.room)return;try{MP.room.on('chat',msg=>{if(msg.sameTab)return;const d=msg.data||{};const nm=(msg.by&&MP.names[msg.by])||d.n||'שחקן';chatIncoming(msg.peer,nm,d.t,d.col)},()=>{})}catch(e){}})();
+// ===================== buying town houses and apartments: knock on the door, the owner answers =====================
+var INSIDE_BLD=null,INSIDE_APT=null;ECO.townOwned=ECO.townOwned||{};
+const SURN=['כהן','לוי','מזרחי','פרץ','ביטון','אברהם','פרידמן','דהן','אגבאריה','שפירא','גולן','רוזן','חדד','עמר','נחום','ברק'];
+function tdBot(D,k){const r=rngT(D.seed*7+(k||0)*131+3),fem=r()<.5,n=(fem?NAMES_F:NAMES_M)[Math.floor(r()*(fem?NAMES_F:NAMES_M).length)];return {n:n+' '+SURN[Math.floor(r()*SURN.length)],fem}}
+function tdTown(D){const T=TOWNS.find(T=>D.cx>T.box[0]&&D.cx<T.box[2]&&D.cz>T.box[1]&&D.cz<T.box[3]);return T||null}
+function tdPrice(D,k){const T=tdTown(D),m=T?(T.kind==='city'?1.8:T.foreign?1.4:1):1.2;if(D.kind==='h')return Math.round(D.W*D.D*D.F*16*m/10)*10;return Math.round((700+k*90+D.W*D.D*1.5)*m*(D.kind==='t'?1.6:1)/10)*10}
+function tdOwnerPlayer(id){for(const [pid,v] of KH.map)if(Array.isArray(v.d.own)&&v.d.own.includes(id))return v.d.n||'שחקן';return null}
+function tdFront(D){return [D.sin,D.cos]}
+function nearTownDoor(){if(PLACING||(typeof DRIVE!=='undefined'&&DRIVE))return null;
+  if(INSIDE_APT){const A=INSIDE_APT;if(Math.hypot(player.x-A.ex,player.z-A.ez)<1.6)return {td:'exit',lab:'לצאת מהדירה 🚪'};return null}
+  for(const D of DOORS){if(player.y>1.2)continue;if(Math.hypot(player.x-D.dx,player.z-D.dz)<1.6){const mine=D.kind==='h'&&ECO.townOwned[D.id];return {td:D,lab:mine?'הבית שלך · להיכנס או לדבר 🔑':D.kind==='h'?'לדפוק בדלת 🚪':'לצלצל באינטרקום של הבניין 🔔'}}}return null}
+function tdSay(who,txt){const el=document.getElementById('tdSay');if(el){el.innerHTML='';const b=document.createElement('b');b.textContent=who+': ';el.appendChild(b);el.appendChild(document.createTextNode(txt))}}
+function knockDoor(D){try{knock(3)}catch(e){}openPanel('use');panelMode='townhouse';
+  if(D.kind==='h'){const mine=ECO.townOwned[D.id],other=!mine&&tdOwnerPlayer(D.id),bot=tdBot(D),price=tdPrice(D);cookTEl.textContent=mine?'הבית שלך':'בית ב'+(tdTown(D)?tdTown(D).name:HOME_NAME);
+    if(mine){cookBody.innerHTML=`<div class="seller" id="tdSay"></div><p class="note">הדלת פתוחה, אפשר פשוט להיכנס. בפנים אפשר לשים רהיטים ב"לעצב את הבית".</p>`;tdSay('אתה','זה הבית שלי! קניתי אותו ב-₪'+mine.p);return}
+    if(other){cookBody.innerHTML=`<div class="seller" id="tdSay"></div>`;tdSay('🔒','אף אחד לא עונה. הבית הזה שייך לשחקן '+other+', והוא לא למכירה.');return}
+    cookBody.innerHTML=`<div class="seller" id="tdSay"></div><div class="btns" style="margin:8px 0"><button id="tdAsk">כמה הבית עולה?</button><button id="tdTour">מה יש בבית?</button><button class="go" id="tdBuy">לקנות את הבית</button></div><div class="note">בכיס: ₪${cashTxt()}</div>`;
+    tdSay(bot.n,bot.fem?'שלום! אני גרה כאן. איך אפשר לעזור?':'שלום! אני גר כאן. איך אפשר לעזור?');
+    document.getElementById('tdAsk').onclick=()=>tdSay(bot.n,`הבית למכירה ב-₪${price}. ${D.F>1?'שתי קומות, ':''}${Math.round(D.W*D.D)} מ"ר${tdTown(D)&&tdTown(D).kind==='city'?', במרכז הבירה':''}.`);
+    document.getElementById('tdTour').onclick=()=>tdSay(bot.n,`${D.F>1?'שתי קומות':'קומה אחת'}, ${Math.round(D.W*D.D)} מ"ר, חצר קדמית וגדר. השכנים פה נהדרים.`);
+    document.getElementById('tdBuy').onclick=()=>{if(ECO.cash<price){tdSay(bot.n,`חסר לך ₪${Math.round(price-ECO.cash)}. תחזור כשיהיה לך מספיק.`);return}
+      ECO.cash=Math.round((ECO.cash-price)*100)/100;ECO.townOwned[D.id]={p:price,k:'h'};saveEco();tdOpen(D);try{khPublish(true)}catch(e){}
+      tdSay(bot.n,`סגרנו! הנה המפתחות 🔑 הבית שלך. אני ${bot.fem?'עוברת':'עובר'} לגור אצל הבת שלי.`);toast('קנית בית! הדלת פתוחה, אפשר להיכנס')};return}
+  // apartment building: the intercom lists every flat and its owner
+  cookTEl.textContent='בניין דירות';const T=tdTown(D);let h=`<div class="seller" id="tdSay"></div><div class="note">בכיס: ₪${cashTxt()}</div><div class="shopl" style="max-height:none">`;
+  for(let k=1;k<=D.F;k++){const id=D.id+'#'+k,mine=ECO.townOwned[id],other=!mine&&tdOwnerPlayer(id),bot=tdBot(D,k),p=tdPrice(D,k);
+    h+=`<div class="srow"><span class="sn">דירה בקומה ${k}<small>${mine?'שלך!':other?'של השחקן '+esc(other):'בעלים: '+esc(bot.n)+' · ₪'+p}</small></span><span class="btns">${mine?`<button class="go" data-apin="${k}">להיכנס לדירה</button>`:other?'':`<button data-apask="${k}">לשאול</button><button data-apbuy="${k}">לקנות</button>`}</span></div>`}
+  cookBody.innerHTML=h+'</div>';tdSay('אינטרקום','בזזזז… מי זה? כאן הדיירים של הבניין'+(T?' ב'+T.name:'')+'.');
+  cookBody.querySelectorAll('[data-apask]').forEach(b=>b.onclick=()=>{const k=+b.dataset.apask,bot=tdBot(D,k);tdSay(bot.n,`הדירה שלי בקומה ${k} עולה ₪${tdPrice(D,k)}. ${Math.round(D.W*D.D*.8)} מ"ר, נוף ${k>3?'מדהים':'לרחוב'}.`)});
+  cookBody.querySelectorAll('[data-apbuy]').forEach(b=>b.onclick=()=>{const k=+b.dataset.apbuy,bot=tdBot(D,k),p=tdPrice(D,k);if(ECO.cash<p){tdSay(bot.n,`חסר לך ₪${Math.round(p-ECO.cash)}.`);return}
+    ECO.cash=Math.round((ECO.cash-p)*100)/100;ECO.townOwned[D.id+'#'+k]={p,k:'a'};saveEco();try{khPublish(true)}catch(e){}toast(`קנית דירה בקומה ${k}! 🔑`);knockDoor(D);tdSay(bot.n,'מזל טוב! הנה המפתחות. אפשר להיכנס לדירה עכשיו.')});
+  cookBody.querySelectorAll('[data-apin]').forEach(b=>b.onclick=()=>{closeCook();aptEnter(D,+b.dataset.apin)})}
+function tdRect(D,shrink){const hx=(Math.abs(D.sin)===1?D.D:D.W)/2-shrink,hz=(Math.abs(D.sin)===1?D.W:D.D)/2-shrink;return [D.cx-hx,D.cz-hz,D.cx+hx,D.cz+hz]}
+function tdInterior(D,y0,h,doorGap){const g=new THREE.Group(),r=tdRect(D,.35),w=r[2]-r[0],d=r[3]-r[1],cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2,cols=[];
+  const inner=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({map:plasterT,color:0xf3ede2,side:THREE.BackSide,roughness:.9}));inner.position.set(cx,y0+h/2,cz);g.add(inner);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(w-.02,d-.02),mc(0xb07a4a,{roughness:.6}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,y0+.012,cz);g.add(fl);
+  const li=new THREE.Mesh(new THREE.BoxGeometry(1,.03,1),M_({color:0xffffff,emissive:0xfff3dc,emissiveIntensity:1}));li.position.set(cx,y0+h-.05,cz);g.add(li);
+  const f=tdFront(D),dx=D.cx+f[0]*((Math.abs(f[0])?w:d)/2-.05),dz=D.cz+f[1]*((Math.abs(f[1])?d:w)/2-.05);const door=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(f[0])?.05:1.05,2.1,Math.abs(f[0])?1.05:.05),mc(0x6a4a30));door.position.set(dx,y0+1.05,dz);g.add(door);
+  const T=.2,seg=(x0,z0,x1,z1)=>{if(x1-x0<.05||z1-z0<.05)return;const c={x0,x1,z0,z1,y0,y1:y0+h};colliders.push(c);cols.push(c)};
+  for(const side of [[0,-1],[0,1],[-1,0],[1,0]]){const isFront=side[0]===Math.sign(f[0])&&side[1]===Math.sign(f[1])&&(side[0]!==0||side[1]!==0);
+    if(side[0]===0){const z=side[1]<0?r[1]:r[3];if(isFront&&doorGap){seg(r[0],z-T,dx-.6,z+T);seg(dx+.6,z-T,r[2],z+T)}else seg(r[0],z-T,r[2],z+T)}
+    else{const x=side[0]<0?r[0]:r[2];if(isFront&&doorGap){seg(x-T,r[1],x+T,dz-.6);seg(x-T,dz+.6,x+T,r[3])}else seg(x-T,r[1],x+T,r[3])}}
+  scene.add(g);const R=addRoof({r:[r[0],r[1],r[2],r[3]],h:()=>y0,tag:'td'});const hm={x0:r[0]+.2,z0:r[1]+.2,x1:r[2]-.2,z1:r[3]-.2,level:null,td:D.id};HOMES.push(hm);
+  return {g,cols,R,hm,door:[dx,dz],y0}}
+function tdFree(I){if(!I)return;scene.remove(I.g);for(const c of I.cols){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1)}dropRoof(I.R);const i=HOMES.indexOf(I.hm);if(i>=0)HOMES.splice(i,1)}
+function tdOpen(D){if(D.open)return;const r=tdRect(D,-.25);for(let i=colliders.length-1;i>=0;i--){const c=colliders[i];if(Math.abs((c.x0+c.x1)/2-D.cx)<.4&&Math.abs((c.z0+c.z1)/2-D.cz)<.4&&c.x1-c.x0>4&&c.z1-c.z0>4&&c.y0<.5){colliders.splice(i,1);D.bigCol=c}}
+  D.open=tdInterior(D,D.B,2.85,true)}
+function aptEnter(D,k){let I=(D.apts=D.apts||{})[k];const y0=D.B+(k-1)*D.FH+.05;if(!I){I=D.apts[k]=tdInterior(D,y0,D.FH-.25,false)}
+  for(const c of colliders)if(!c.bld&&Math.abs((c.x0+c.x1)/2-D.cx)<.7&&Math.abs((c.z0+c.z1)/2-D.cz)<.7&&c.x1-c.x0>6)c.bld=D.id;
+  const f=tdFront(D),r=tdRect(D,.35),ix=D.cx+f[0]*(((r[2]-r[0])/2)-1.3),iz=D.cz+f[1]*(((r[3]-r[1])/2)-1.3);INSIDE_BLD=D.id;INSIDE_APT={D,k,y:y0,ex:ix,ez:iz};
+  player.x=ix;player.z=iz;player.y=y0;player.vy=0;player.yaw=Math.atan2(f[0],f[1]);try{knock(1)}catch(e){}toast(`ברוך הבא לדירה שלך בקומה ${k}!`)}
+function aptExit(){const A=INSIDE_APT;if(!A)return;INSIDE_APT=null;INSIDE_BLD=null;player.x=A.D.dx;player.z=A.D.dz;player.y=0;player.vy=0;toast('יצאת לרחוב')}
 // ===================== game center: real games on every electronic device =====================
 ECO.best=ECO.best||{};
 const AK={};let ARC=null;

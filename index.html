@@ -3894,15 +3894,18 @@ function openFriends(){openPanel('use');panelMode='friends';cookTEl.textContent=
 if(netAvailable()){const hb=document.querySelector('#hud .btns');if(hb){const b=document.createElement('button');b.id='bfriends';b.textContent='👤 השם שלי';b.onclick=()=>openFriends();hb.insertBefore(b,hb.firstChild);const k=document.createElement('button');k.id='bkeys';k.textContent='🔑 מפתחות';k.onclick=()=>openKeys();hb.insertBefore(k,b.nextSibling)}
   setTimeout(()=>netJoin('world'),1500);if(!NET.name)setTimeout(()=>{if(!cookOpen)openFriends()},4000)}
 // a friend's house you hold the key to: real walls with an open door, floor, light and their furniture
-function peerHouseOpen(x,z,name,items){const g=new THREE.Group(),W=HW,D=HD,H=WH,wall=M_({map:plasterT,color:0xe8dcc8}),inner=M_({map:plasterT,color:0xf6f1e8}),cols=[];
-  const B=(m,w,h,d,px,py,pz,col)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);e.position.set(px,py,pz);g.add(e);if(col){const c={x0:x+px-w/2,x1:x+px+w/2,z0:z+pz-d/2,z1:z+pz+d/2,y0:py-h/2,y1:py+h/2};colliders.push(c);cols.push(c)}return e};
-  B(mStone,W+.3,FL,D+.3,0,FL/2,0);B(mc(0xb07a4a,{roughness:.6}),W-2*WT,.02,D-2*WT,0,FL+.01,0);
-  const fx=W/2-WT/2,dw=1.1;B(wall,WT,H,(D-dw)/2,fx,FL+H/2,-(D+dw)/4,1);B(wall,WT,H,(D-dw)/2,fx,FL+H/2,(D+dw)/4,1);B(wall,WT,H-2.15,dw,fx,FL+2.15+(H-2.15)/2,0);
-  B(wall,WT,H,D,-fx,FL+H/2,0,1);for(const s of [-1,1])B(wall,W-2*WT,H,WT,0,FL+H/2,s*(D/2-WT/2),1);
-  B(inner,W-2*WT,.05,D-2*WT,0,FL+H-.03,0);B(M_({color:0xffffff,emissive:0xfff3dc,emissiveIntensity:1}),1,.03,1,0,FL+H-.07,0);
-  const r=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4),mc(0x8a3a2a,{roughness:.8}));r.rotation.y=Math.PI/4;r.scale.set(W+.8,2,D+.8);r.position.set(0,FL+H+1,0);g.add(r);
-  for(const it of items||[]){try{if(!FURN[it[0]])continue;const f=mkFurn(it[0]);f.position.set(it[1]-x,(typeof it[4]==='number'?it[4]:FL),it[2]-z);f.rotation.y=(it[3]||0)*Math.PI/2;g.add(f);const F=FURN[it[0]];if(!F.flat&&!F.small){const ww=(it[3]%2?F.d:F.w),dd=(it[3]%2?F.w:F.d),c={x0:it[1]-ww/2,x1:it[1]+ww/2,z0:it[2]-dd/2,z1:it[2]+dd/2,y0:FL,y1:FL+F.h};colliders.push(c);cols.push(c)}}catch(e){}}
-  g.position.set(x,0,z);scene.add(g);const fl=[x-(W+.3)/2,z-(D+.3)/2,x+(W+.3)/2,z+(D+.3)/2];STORE_FLOORS.push(fl);g.userData={W,cols,floor:fl,col:null,open:true};peerHouseSign(g,name);return g}
+let HOUSE_TPL=null;
+function houseTemplate(){if(HOUSE_TPL)return HOUSE_TPL;const r=[HX-HW/2-1.6,HZ-HD/2-1.6,HX+HW/2+1.6,HZ+HD/2+1.6],inR=(x,z)=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3];
+  const skip=new Set(placedObjs.map(o=>o.g)),skipC=new Set(placedObjs.map(o=>o.col).filter(Boolean));if(typeof ROOM_BUILT!=='undefined')for(const B of ROOM_BUILT)for(const c of B.cols)skipC.add(c);
+  const meshes=house.children.filter(c=>!skip.has(c)&&inR(c.position.x,c.position.z));
+  const cols=colliders.filter(c=>!skipC.has(c)&&inR((c.x0+c.x1)/2,(c.z0+c.z1)/2)&&c.x1-c.x0<HW+2&&c.z1-c.z0<HD+2);
+  HOUSE_TPL={meshes,cols};return HOUSE_TPL}
+// a friend's house you hold the key to: the same house as yours (walls, kitchen, roof) at their plot, with their furniture
+function peerHouseOpen(x,z,name,items){const g=new THREE.Group(),cols=[],T=houseTemplate(),dx=x-HX,dz=z-HZ;
+  for(const m of T.meshes){const c=m.clone();c.position.x-=HX;c.position.z-=HZ;g.add(c)}
+  for(const c0 of T.cols){const c={...c0,x0:c0.x0+dx,x1:c0.x1+dx,z0:c0.z0+dz,z1:c0.z1+dz};colliders.push(c);cols.push(c)}
+  for(const it of items||[]){try{if(!FURN[it[0]])continue;const f=mkFurn(it[0]);f.position.set(it[1]-x,(typeof it[4]==='number'?it[4]:FL),it[2]-z);f.rotation.y=(it[3]||0)*Math.PI/2;g.add(f);const F=FURN[it[0]];if(!F.flat&&!F.small){const ww=(it[3]%2?F.d:F.w),dd=(it[3]%2?F.w:F.d),c={x0:it[1]-ww/2,x1:it[1]+ww/2,z0:it[2]-dd/2,z1:it[2]+dd/2,y0:(typeof it[4]==='number'?it[4]:FL),y1:(typeof it[4]==='number'?it[4]:FL)+F.h};colliders.push(c);cols.push(c)}}catch(e){}}
+  g.position.set(x,0,z);scene.add(g);const fl=[x-(HW+.3)/2,z-(HD+.3)/2,x+(HW+.3)/2,z+(HD+.3)/2];STORE_FLOORS.push(fl);g.userData={W:HW+.6,cols,floor:fl,col:null,open:true};peerHouseSign(g,name);return g}
 function phRemove(g){scene.remove(g);for(const c of (g.userData.cols||[])){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1)}if(g.userData.col){const i=colliders.indexOf(g.userData.col);if(i>=0)colliders.splice(i,1)}if(g.userData.floor){const i=STORE_FLOORS.indexOf(g.userData.floor);if(i>=0)STORE_FLOORS.splice(i,1)}}
 function myHouseItems(){const r=[HX-HW/2,HZ-HD/2,HX+HW/2,HZ+HD/2];return ECO.placed.filter(p=>!p.wall&&p.x>r[0]&&p.x<r[2]&&p.z>r[1]&&p.z<r[3]&&FURN[p.id]).slice(0,150).map(p=>[p.id,+p.x.toFixed(2),+p.z.toFixed(2),p.r||0,+(p.y||FL).toFixed(2)])}
 function openKeys(){openPanel('use');panelMode='keys';cookTEl.textContent='🔑 מפתחות לבית שלי';ECO.keys=ECO.keys||{};const ppl=[...KH.map.entries()].map(([id,v])=>[id,v.d.n]);

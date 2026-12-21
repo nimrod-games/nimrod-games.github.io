@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שיעורי תופים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+// ===== להדביק כאן את הפרטים מ-Supabase (Project Settings > API) =====
+const SUPABASE_URL = "https://tmsvnnqejdxuzocwnjzw.supabase.co";      // לדוגמה: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_nGDm9s8Zxm7I1XphyqWfiw_Vqoo2Kb4"; // המפתח שנקרא anon / public
+// =====================================================================
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#f3f1f1,#1e1e1e);--line:light-dark(#e3dede,#2e2e2e);--red:#a4161a;--acc:light-dark(#1f5fd6,#6ea2ff);--mut:light-dark(#5c5656,#a9a3a3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{background:var(--acc);color:#fff}.ghost{background:var(--soft);color:var(--ink)}
+input[type=text],input[type=email],input[type=password]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+header{background:var(--red);color:#fff}
+header .in{max-width:1240px;margin:auto;padding:24px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;opacity:.9}
+header svg{width:min(240px,55vw);height:auto;margin-inline-start:auto}
+#who{background:rgba(255,255,255,.15);color:#fff}
+main{max-width:1240px;margin:auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:20px;margin:0 0 12px}
+#status{grid-column:1/-1;padding:12px 16px;border-radius:10px;background:var(--soft);display:none;white-space:pre-line}
+#status.on{display:block}
+.newf{display:flex;gap:8px;margin-bottom:12px}
+#folders{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#folders button{width:100%;text-align:start;display:flex;gap:10px;align-items:center;background:var(--soft);color:var(--ink)}
+#folders button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#folders .n{margin-inline-start:auto;font-size:13px;opacity:.75}
+.fi{width:20px;height:16px;flex:none}
+.empty{color:var(--mut);padding:16px 0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h2{margin:0;font-size:clamp(24px,4vw,32px);line-height:1.1}
+.top .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.upl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;background:var(--acc);color:#fff;font-weight:500}
+#prog{color:var(--mut);font-size:14px;margin:0 0 10px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card .th{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;border-radius:0;padding:0;width:100%}
+.card .th img,.card .th video{width:100%;height:100%;object-fit:cover}
+.card .th span{font-weight:800;font-size:22px;color:var(--red)}
+.card .meta{padding:8px 10px;display:flex;gap:6px;align-items:center}
+.card .nm{font-size:14px;overflow-wrap:anywhere;flex:1}
+.new{background:var(--acc);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px;flex:none}
+.del{min-height:36px;padding:0 10px;background:transparent;color:var(--mut);font-size:13px}
+.del.sure{background:var(--red);color:#fff}
+#drop.over{outline:3px dashed var(--acc);outline-offset:6px;border-radius:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;z-index:9;padding:12px}
+.modal.on{display:flex}
+#view .bar{display:flex;gap:8px;align-items:center;color:#fff}
+#view .bar b{flex:1;overflow-wrap:anywhere}
+#view .body{flex:1;display:grid;place-items:center;min-height:0;padding:10px 0}
+#view img,#view video{max-width:100%;max-height:100%;object-fit:contain}
+#vo{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;text-decoration:none;background:#333;color:#fff}
+#login{align-items:center;justify-content:center}
+#login form{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(380px,100%);display:grid;gap:12px}
+#login h3{margin:0;font-size:22px}
+#lerr{color:var(--red);margin:0;min-height:1em;font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div><h1>שיעורי תופים</h1><p>התיקיות של השיעורים, בטלפון ובמחשב</p></div>
+<button id="who">כניסה להעלאה</button>
+<svg viewBox="0 0 260 140" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3">
+<line x1="40" y1="30" x2="40" y2="120"/><ellipse cx="40" cy="30" rx="30" ry="5" fill="#ffd84a" stroke="#ffd84a"/>
+<line x1="220" y1="22" x2="220" y2="120"/><ellipse cx="220" cy="22" rx="32" ry="5" fill="#ffd84a" stroke="#ffd84a"/>
+<circle cx="130" cy="88" r="40" fill="#7a0f12"/><circle cx="130" cy="88" r="27"/>
+<rect x="70" y="58" width="44" height="22" rx="4" fill="#7a0f12"/><ellipse cx="92" cy="58" rx="22" ry="5" fill="#fff"/>
+<rect x="148" y="56" width="44" height="24" rx="4" fill="#7a0f12"/><ellipse cx="170" cy="56" rx="22" ry="5" fill="#fff"/>
+<line x1="80" y1="20" x2="108" y2="48" stroke-width="4" stroke-linecap="round"/><line x1="190" y1="16" x2="160" y2="46" stroke-width="4" stroke-linecap="round"/>
+</svg>
+</div></header>
+
+<main>
+<div id="status" role="status"></div>
+<section>
+<h2>תיקיות</h2>
+<form class="newf" id="nf" hidden><input type="text" id="fname" placeholder="שם תיקייה חדשה" maxlength="60" aria-label="שם תיקייה חדשה"><button class="btn">הוסף</button></form>
+<ul id="folders"></ul>
+<p class="empty" id="nofold" hidden>עוד אין תיקיות.</p>
+</section>
+<section id="drop" aria-live="polite">
+<div class="top"><h2 id="cur"></h2>
+<div class="sp" id="tools" hidden><label class="upl">העלה קבצים<input type="file" id="up" multiple hidden accept="image/*,video/*,audio/*,application/pdf"></label><button class="ghost del" id="delf">מחק תיקייה</button></div></div>
+<p id="prog"></p>
+<div id="grid"></div>
+<p class="empty" id="nofile" hidden>התיקייה ריקה.</p>
+</section>
+</main>
+
+<div id="view" class="modal" role="dialog" aria-modal="true" aria-labelledby="vt">
+<div class="bar"><b id="vt"></b><a id="vo" target="_blank" rel="noopener">פתח בחלון</a><button class="ghost" id="vx">סגור</button></div>
+<div class="body" id="vb"></div>
+</div>
+
+<div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
+<form id="lf"><h3 id="lt">כניסה להעלאה</h3>
+<input type="email" id="lemail" placeholder="אימייל" autocomplete="username" required>
+<input type="password" id="lpass" placeholder="סיסמה" autocomplete="current-password" required>
+<p id="lerr"></p>
+<div style="display:flex;gap:8px"><button class="btn" style="flex:1">כניסה</button><button type="button" class="ghost" id="lx">ביטול</button></div>
+</form></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const BUCKET='drums',WEEK=7*864e5;
+let sb=null,user=null,folders=[],files=[],cur=null;
+const st=t=>{$('status').textContent=t||'';$('status').classList.toggle('on',!!t)};
+const kind=t=>/^image\//.test(t)?'img':/^video\//.test(t)?'vid':/^audio\//.test(t)?'aud':/pdf/.test(t)?'pdf':'file';
+const label={img:'תמונה',vid:'וידאו',aud:'שמע',pdf:'PDF',file:'קובץ'};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const urlOf=p=>sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+const icon='<svg class="fi" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
+
+function drawFolders(){
+  const ul=$('folders');ul.textContent='';
+  for(const f of folders){
+    const li=document.createElement('li'),b=document.createElement('button');
+    b.innerHTML=icon;const s=document.createElement('span');s.textContent=f.name;b.append(s);
+    const n=document.createElement('span');n.className='n';n.textContent=files.filter(x=>x.folder_id===f.id).length;b.append(n);
+    b.setAttribute('aria-current',f.id===cur);
+    b.onclick=()=>{cur=f.id;try{localStorage.setItem('drumCur',cur)}catch(e){}drawFolders();drawFiles()};
+    li.append(b);ul.append(li);
+  }
+  $('nofold').hidden=folders.length>0;
+}
+function drawFiles(){
+  const f=folders.find(x=>x.id===cur),g=$('grid');g.textContent='';
+  $('cur').textContent=f?f.name:(folders.length?'בחר תיקייה':'');
+  $('tools').hidden=!(user&&f);
+  if(!f){$('nofile').hidden=true;return}
+  const list=files.filter(x=>x.folder_id===cur);
+  $('nofile').hidden=list.length>0;
+  for(const it of list){
+    const k=kind(it.type||''),src=urlOf(it.path);
+    const c=document.createElement('div');c.className='card';
+    const th=document.createElement('button');th.className='th';th.setAttribute('aria-label','פתח '+it.name);
+    if(k==='img'){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=src;th.append(im)}
+    else if(k==='vid'){const v=document.createElement('video');v.src=src+'#t=0.5';v.muted=true;v.preload='metadata';v.playsInline=true;th.append(v)}
+    else{const s=document.createElement('span');s.textContent=label[k];th.append(s)}
+    th.onclick=()=>openView(it);
+    const m=document.createElement('div');m.className='meta';
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=it.name;m.append(nm);
+    if(Date.now()-new Date(it.created_at).getTime()<WEEK){const nw=document.createElement('span');nw.className='new';nw.textContent='חדש';m.append(nw)}
+    if(user){const d=document.createElement('button');d.className='del';d.textContent='מחק';sure(d,()=>delFile(it));m.append(d)}
+    c.append(th,m);g.append(c);
+  }
+}
+function sure(btn,fn){let t;const o=btn.textContent;btn.onclick=()=>{if(btn.classList.contains('sure')){clearTimeout(t);btn.classList.remove('sure');btn.textContent=o;fn()}else{btn.classList.add('sure');btn.textContent='בטוח?';t=setTimeout(()=>{btn.classList.remove('sure');btn.textContent=o},3000)}}}
+function openView(it){
+  const k=kind(it.type||''),src=urlOf(it.path),b=$('vb');b.textContent='';
+  $('vt').textContent=it.name;$('vo').href=src;
+  if(k==='img'){const im=document.createElement('img');im.src=src;im.alt=it.name;b.append(im)}
+  else if(k==='vid'){const v=document.createElement('video');v.src=src;v.controls=true;v.playsInline=true;b.append(v)}
+  else if(k==='aud'){const a=document.createElement('audio');a.src=src;a.controls=true;b.append(a)}
+  else{const p=document.createElement('p');p.style.color='#fff';p.textContent='לחץ "פתח בחלון" כדי לראות את הקובץ.';b.append(p)}
+  $('view').classList.add('on');$('vx').focus();
+}
+const closeView=()=>{$('view').classList.remove('on');$('vb').textContent=''};
+$('vx').onclick=closeView;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeView();$('login').classList.remove('on')}});
+
+async function load(){
+  const [a,b]=await Promise.all([
+    sb.from('folders').select('*').order('created_at',{ascending:false}),
+    sb.from('files').select('*').order('created_at',{ascending:false})]);
+  if(a.error||b.error){st('שגיאה בטעינה: '+((a.error||b.error).message));return}
+  folders=a.data;files=b.data;st('');
+  if(!folders.some(f=>f.id===cur)){let s=null;try{s=localStorage.getItem('drumCur')}catch(e){}cur=folders.some(f=>f.id===s)?s:(folders[0]?.id||null)}
+  drawFolders();drawFiles();
+}
+async function delFile(it){
+  await sb.storage.from(BUCKET).remove([it.path]);
+  const {error}=await sb.from('files').delete().eq('id',it.id);
+  if(error)st('המחיקה נכשלה: '+error.message);
+  load();
+}
+sure($('delf'),async()=>{
+  const id=cur;if(!id)return;
+  const paths=files.filter(x=>x.folder_id===id).map(x=>x.path);
+  if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  const {error}=await sb.from('folders').delete().eq('id',id);
+  if(error)st('המחיקה נכשלה: '+error.message);
+  cur=null;load();
+});
+$('nf').onsubmit=async e=>{
+  e.preventDefault();const n=$('fname').value.trim();if(!n)return;
+  const {data,error}=await sb.from('folders').insert({name:n}).select().single();
+  if(error){st('לא הצלחתי ליצור תיקייה: '+error.message);return}
+  $('fname').value='';cur=data.id;load();
+};
+async function upload(list){
+  if(!user||!cur||!list.length)return;
+  const folder=cur;let i=0;
+  for(const f of list){
+    i++;$('prog').textContent=`מעלה ${i} מתוך ${list.length}: ${f.name}`;
+    const ext=(f.name.match(/\.[a-z0-9]{1,6}$/i)||[''])[0].toLowerCase();
+    const path=folder+'/'+uid()+ext;
+    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});
+    if(up.error){st(f.name+': '+(/size|large/i.test(up.error.message)?'הקובץ גדול מדי (עד 50MB).':up.error.message));continue}
+    const {error}=await sb.from('files').insert({folder_id:folder,path,name:f.name,type:f.type||'',size:f.size});
+    if(error)st(f.name+': '+error.message);
+  }
+  $('prog').textContent='';$('up').value='';load();
+}
+$('up').onchange=e=>upload([...e.target.files]);
+const dz=$('drop');
+dz.addEventListener('dragover',e=>{if(user&&cur){e.preventDefault();dz.classList.add('over')}});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{dz.classList.remove('over');if(user&&cur){e.preventDefault();upload([...e.dataTransfer.files])}});
+
+function setUser(u){user=u;$('who').textContent=u?'יציאה ('+(u.email||'מחובר')+')':'כניסה להעלאה';$('nf').hidden=!u;drawFiles()}
+$('who').onclick=async()=>{if(user){await sb.auth.signOut();setUser(null)}else{$('lerr').textContent='';$('login').classList.add('on');$('lemail').focus()}};
+$('lx').onclick=()=>$('login').classList.remove('on');
+$('lf').onsubmit=async e=>{
+  e.preventDefault();$('lerr').textContent='מתחבר…';
+  const {data,error}=await sb.auth.signInWithPassword({email:$('lemail').value.trim(),password:$('lpass').value});
+  if(error){$('lerr').textContent='אימייל או סיסמה שגויים';return}
+  $('lpass').value='';$('login').classList.remove('on');setUser(data.user);
+};
+
+if(!SUPABASE_URL||!SUPABASE_ANON_KEY){st('האפליקציה עוד לא מחוברת לאחסון.\nצריך להדביק את SUPABASE_URL ו-SUPABASE_ANON_KEY בראש הקובץ index.html.');$('who').hidden=true}
+else if(!window.supabase){st('לא הצלחתי לטעון את הספרייה. בדוק חיבור לאינטרנט.')}
+else{
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  st('טוען…');
+  sb.auth.getSession().then(({data})=>setUser(data.session?.user||null));
+  load();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+}
+</script>
+</body>
+</html>

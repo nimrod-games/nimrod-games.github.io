@@ -20,12 +20,12 @@ button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{background:var(--acc);color:#fff}.ghost{background:var(--soft);color:var(--ink)}
 input[type=text],input[type=email],input[type=password]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
-header{background:var(--red);color:#fff}
+header{border-bottom:1px solid var(--line)}
 header .in{max-width:1240px;margin:auto;padding:24px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
-header p{margin:6px 0 0;opacity:.9}
+header h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;color:var(--mut)}
 header svg{width:min(240px,55vw);height:auto;margin-inline-start:auto}
-#who{background:rgba(255,255,255,.15);color:#fff}
+#who{margin-inline-start:auto;background:var(--soft);color:var(--ink)}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px}
 @media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
 h2{font-size:20px;margin:0 0 12px}
@@ -73,14 +73,6 @@ h2{font-size:20px;margin:0 0 12px}
 <header><div class="in">
 <div><h1>שיעורי תופים</h1><p>התיקיות של השיעורים, בטלפון ובמחשב</p></div>
 <button id="who">כניסה להעלאה</button>
-<svg viewBox="0 0 260 140" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3">
-<line x1="40" y1="30" x2="40" y2="120"/><ellipse cx="40" cy="30" rx="30" ry="5" fill="#ffd84a" stroke="#ffd84a"/>
-<line x1="220" y1="22" x2="220" y2="120"/><ellipse cx="220" cy="22" rx="32" ry="5" fill="#ffd84a" stroke="#ffd84a"/>
-<circle cx="130" cy="88" r="40" fill="#7a0f12"/><circle cx="130" cy="88" r="27"/>
-<rect x="70" y="58" width="44" height="22" rx="4" fill="#7a0f12"/><ellipse cx="92" cy="58" rx="22" ry="5" fill="#fff"/>
-<rect x="148" y="56" width="44" height="24" rx="4" fill="#7a0f12"/><ellipse cx="170" cy="56" rx="22" ry="5" fill="#fff"/>
-<line x1="80" y1="20" x2="108" y2="48" stroke-width="4" stroke-linecap="round"/><line x1="190" y1="16" x2="160" y2="46" stroke-width="4" stroke-linecap="round"/>
-</svg>
 </div></header>
 
 <main>

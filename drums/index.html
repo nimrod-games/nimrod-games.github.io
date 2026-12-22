@@ -84,6 +84,10 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 .cell.x.on::after{background:none;width:auto;height:auto;content:"✕";font-weight:800;color:var(--on);font-size:clamp(10px,2vw,16px)}
 .edit .cell{cursor:pointer}
 .cell.now{outline:2px solid var(--red);outline-offset:-2px}
+.score{background:#fff;color:#000;border-radius:10px;padding:6px 4px;margin-bottom:12px;direction:ltr;overflow:hidden;min-height:60px}
+.score svg{display:block;max-width:100%}
+details.ed{margin-top:4px}
+details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
 .legend{font-size:13px;color:var(--mut);margin:4px 0 0}
 .dirty{font-size:13px;color:var(--red)}
 </style>
@@ -172,6 +176,7 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 <div style="display:flex;gap:8px"><button class="btn" style="flex:1">כניסה</button><button type="button" class="ghost" id="lx">ביטול</button></div>
 </form></div>
 
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
@@ -249,6 +254,8 @@ function sheetEl(s){
     const cb=document.createElement('button');cb.className='ghost';cb.textContent='שכפל תיבה אחרונה';cb.onclick=()=>edit(s,x=>x.bars.push({...x.bars[x.bars.length-1]}));c.append(cb);
   }
   el.append(c);
+  const sc=document.createElement('div');sc.className='score';sc.setAttribute('role','img');sc.setAttribute('aria-label','תווים של תופים: '+(d.title||''));el.append(sc);
+  requestAnimationFrame(()=>renderScore(sc,sheetData(s)));
   const wrap=document.createElement('div');wrap.className='bars';
   d.bars.forEach((bar,bi)=>{
     const g=document.createElement('div');g.className='bar';
@@ -270,8 +277,10 @@ function sheetEl(s){
     }
     wrap.append(g);
   });
-  el.append(wrap);
-  const lg=document.createElement('p');lg.className='legend';lg.textContent=ed?'לוחצים על משבצת כדי להוסיף או להוריד מכה. כל שורה היא כלי, וכל טור הוא שש-עשרית. אחרי שינוי לוחצים "שמור".':'1 e & a = חלוקה של כל פעמה לארבע.';el.append(lg);
+  const det=document.createElement('details');det.className='ed';det.open=ed;
+  const sm=document.createElement('summary');sm.textContent=ed?'עריכה (לחיצה על משבצת מוסיפה מכה)':'הצג כטבלה';det.append(sm,wrap);
+  el.append(det);
+  const lg=document.createElement('p');lg.className='legend';lg.hidden=!ed;lg.textContent=ed?'לוחצים על משבצת כדי להוסיף או להוריד מכה. כל שורה היא כלי, וכל טור הוא שש-עשרית. אחרי שינוי לוחצים "שמור".':'1 e & a = חלוקה של כל פעמה לארבע.';el.append(lg);
   return el;
 }
 const tempBpm={};
@@ -281,6 +290,7 @@ function edit(s,fn,redraw=true){
   if(redraw){const old=document.querySelector('.sheet[data-id="'+s.id+'"]');old&&old.replaceWith(sheetEl(s))}
   else{const dt=document.querySelector('.sheet[data-id="'+s.id+'"] .dirty');if(dt)dt.textContent='לא נשמר'}
   if(playing===s.id)playData=d;
+  const sc=document.querySelector('.sheet[data-id="'+s.id+'"] .score');if(sc)renderScore(sc,d);
 }
 async function saveSheet(s){
   const d=local[s.id];if(!d)return;
@@ -302,6 +312,55 @@ $('newsheet').onclick=async()=>{
   await load();
   const el=document.querySelector('.sheet[data-id="'+data.id+'"]');el&&el.scrollIntoView({behavior:'smooth',block:'start'});
 };
+
+// ---- real drum notation (VexFlow) ----
+const POS={cr:'a/5/x2',rd:'f/5/x2',hh:'g/5/x2',oh:'g/5/x2',t1:'e/5',sn:'c/5',t2:'d/5',ft:'a/4',bd:'f/4'};
+const HANDS=['cr','rd','hh','oh','t1','sn','t2','ft'],FEET=['bd'];
+const DUR={1:'16',2:'8',3:'8d',4:'q'};
+function voiceNotes(VF,bar,rows,up){
+  const notes=[],beams=[],dir=up?1:-1,rk=up?'e/5':'d/4';
+  const has=i=>rows.some(k=>(bar[k]||'')[i]==='x');
+  if(!up&&![...Array(16).keys()].some(has)){return{notes:[new VF.StaveNote({keys:[rk],duration:'wr',clef:'percussion'})],beams}}
+  const mk=(keys,len,rest)=>{const n=new VF.StaveNote({keys,duration:DUR[len]+(rest?'r':''),stem_direction:dir,clef:'percussion'});if(len===3)VF.Dot.buildAndAttach([n],{all:true});return n};
+  for(let b=0;b<4;b++){
+    const on=[];for(let i=b*4;i<b*4+4;i++)if(has(i))on.push(i);
+    if(!on.length){notes.push(mk([rk],4,true));continue}
+    const lead=on[0]-b*4;if(lead)notes.push(mk([rk],lead,true));
+    const grp=[];
+    on.forEach((i,j)=>{
+      const len=(j+1<on.length?on[j+1]:b*4+4)-i;
+      const ks=rows.filter(k=>(bar[k]||'')[i]==='x');
+      const keys=[...new Set(ks.map(k=>POS[k]))];
+      const n=mk(keys,len,false);
+      if(ks.includes('oh'))n.addModifier(new VF.Annotation('o').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
+      notes.push(n);if(len<4)grp.push(n);
+    });
+    if(grp.length>1)beams.push(new VF.Beam(grp));
+  }
+  return{notes,beams};
+}
+function renderScore(box,d){
+  box.textContent='';
+  if(!window.Vex||!Vex.Flow){box.textContent='לא הצלחתי לטעון את התווים.';return}
+  try{
+    const VF=Vex.Flow,W=Math.max(300,box.clientWidth-8),n=d.bars.length;
+    const per=Math.max(1,Math.min(4,n,Math.floor((W-60)/300))),lineH=125,lines=Math.ceil(n/per);
+    const r=new VF.Renderer(box,VF.Renderer.Backends.SVG);r.resize(W,lines*lineH+10);const ctx=r.getContext();
+    d.bars.forEach((bar,i)=>{
+      const line=Math.floor(i/per),col=i%per,first=col===0,clefW=i===0?75:40;
+      const bw=(W-10-clefW)/per,x=5+(first?0:clefW+col*bw),w=first?bw+clefW:bw;
+      const st=new VF.Stave(x,line*lineH,w);
+      if(first)st.addClef('percussion');if(i===0)st.addTimeSignature('4/4');
+      if(i===n-1)st.setEndBarType(VF.Barline.type.END);
+      st.setContext(ctx).draw();
+      const a=voiceNotes(VF,bar,HANDS,true),b=voiceNotes(VF,bar,FEET,false);
+      const v1=new VF.Voice({num_beats:4,beat_value:4}).addTickables(a.notes),v2=new VF.Voice({num_beats:4,beat_value:4}).addTickables(b.notes);
+      new VF.Formatter().joinVoices([v1,v2]).formatToStave([v1,v2],st);
+      v1.draw(ctx,st);v2.draw(ctx,st);[...a.beams,...b.beams].forEach(bm=>bm.setContext(ctx).draw());
+    });
+  }catch(e){console.error(e);box.textContent='שגיאה בציור התווים.'}
+}
+let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{for(const s of sheets){const sc=document.querySelector('.sheet[data-id="'+s.id+'"] .score');if(sc)renderScore(sc,sheetData(s))}},200)});
 
 // ---- sound (synthesized, no files) ----
 let AC=null,noiseBuf=null;

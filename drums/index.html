@@ -136,6 +136,11 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 .days label:has(input:focus-visible){outline:3px solid var(--acc)}
 #rem .acts{display:grid;gap:8px}
 #rem .acts a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;font-weight:500}
+#pick{align-items:center;justify-content:center}
+#pick .box{background:var(--bg);color:var(--ink);border-radius:14px;padding:26px;width:min(380px,100%);display:grid;gap:14px;text-align:center}
+#pick h3{margin:0;font-size:26px}
+#pick .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pick .two button{min-height:72px;font-size:22px;font-weight:700}
 #lerr{color:var(--red);margin:0;min-height:1em;font-size:14px}
 </style>
 <div id="view" class="modal" role="dialog" aria-modal="true" aria-labelledby="vt">
@@ -154,6 +159,10 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 </div>
 <p class="hint">התזכורת נכנסת ליומן שלך, וההתראה "לך להתאמן" תקפוץ בטלפון ובמחשב בשעה שבחרת. ב-Google כדאי לבדוק לפני השמירה שההתראה מוגדרת ל-0 דקות לפני.</p>
 <button class="ghost" id="rx">סגור</button>
+</div></div>
+<div id="pick" class="modal" role="dialog" aria-modal="true" aria-labelledby="pt">
+<div class="box"><h3 id="pt">מי נכנס?</h3>
+<div class="two"><button class="ghost" id="pOmer">עומר</button><button class="btn" id="pNiv">ניב</button></div>
 </div></div>
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
 <form id="lf"><h3 id="lt">כניסה להעלאה</h3>
@@ -423,7 +432,7 @@ async function load(){
 }
 
 function setUser(u){user=u;$('who').textContent=u?'יציאה':'כניסה להעלאה';$('nf').hidden=!u;show()}
-$('who').onclick=async()=>{if(user){await sb.auth.signOut();setUser(null)}else{$('lerr').textContent='';$('login').classList.add('on');$('lemail').focus()}};
+$('who').onclick=async()=>{if(user){await sb.auth.signOut();setUser(null);try{localStorage.removeItem('drumWho')}catch(e){}askWho()}else{$('lerr').textContent='';$('login').classList.add('on');$('lemail').focus()}};
 $('lx').onclick=()=>$('login').classList.remove('on');
 $('lf').onsubmit=async e=>{
   e.preventDefault();$('lerr').textContent='מתחבר…';
@@ -462,13 +471,22 @@ $('lf').onsubmit=async e=>{
   $('rx').onclick=()=>$('rem').classList.remove('on');
   addEventListener('keydown',e=>{if(e.key==='Escape')$('rem').classList.remove('on')});
 }
+// ---- who is this? ----
+const NIV_EMAIL='nivrhdrums@gmail.com';
+function askWho(){$('pick').classList.add('on')}
+$('pOmer').onclick=()=>{try{localStorage.setItem('drumWho','omer')}catch(e){}$('pick').classList.remove('on')};
+$('pNiv').onclick=()=>{
+  try{localStorage.setItem('drumWho','niv')}catch(e){}
+  $('pick').classList.remove('on');
+  if(!user){$('lemail').value=NIV_EMAIL;$('lerr').textContent='';$('login').classList.add('on');$('lpass').focus()}
+};
 addEventListener('beforeunload',e=>{if(Object.keys(local).length){e.preventDefault();e.returnValue=''}});
 
 if(!window.supabase){st('לא הצלחתי לטעון את הספרייה. בדוק חיבור לאינטרנט.')}
 else{
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   st('טוען…');
-  sb.auth.getSession().then(({data})=>setUser(data.session?.user||null));
+  sb.auth.getSession().then(({data})=>{setUser(data.session?.user||null);let w=null;try{w=localStorage.getItem('drumWho')}catch(e){}if(!w&&!data.session)askWho()});
   load();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!Object.keys(local).length&&!playing)load()});
 }

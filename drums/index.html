@@ -24,14 +24,14 @@ input[type=text],input[type=email],input[type=password],input[type=number]{min-h
 header{border-bottom:1px solid var(--line)}
 header .in{padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:800}
-#who{margin-inline-start:auto}
+#remind{margin-inline-start:auto}
 #status{margin:12px 20px 0;padding:12px 16px;border-radius:10px;background:var(--soft);display:none;white-space:pre-line}
 #status.on{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="in"><h1>שיעורי תופים</h1><button id="who" class="ghost">כניסה להעלאה</button></div></header>
+<header><div class="in"><h1>שיעורי תופים</h1><button id="remind" class="ghost">⏰ תזכורת אימון</button><button id="who" class="ghost">כניסה להעלאה</button></div></header>
 <div id="status" role="status"></div>
 
 <style>
@@ -124,12 +124,37 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 #login{align-items:center;justify-content:center}
 #login form{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(380px,100%);display:grid;gap:12px}
 #login h3{margin:0;font-size:22px}
+#rem{align-items:center;justify-content:center}
+#rem .box{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(420px,100%);display:grid;gap:14px;max-height:100%;overflow-y:auto}
+#rem h3{margin:0;font-size:22px}
+#rem .hint{margin:0;font-size:14px;color:var(--mut)}
+#rtime{min-height:52px;font-size:22px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500;user-select:none}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days label:has(input:checked){background:var(--ink);color:var(--bg)}
+.days label:has(input:focus-visible){outline:3px solid var(--acc)}
+#rem .acts{display:grid;gap:8px}
+#rem .acts a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;font-weight:500}
 #lerr{color:var(--red);margin:0;min-height:1em;font-size:14px}
 </style>
 <div id="view" class="modal" role="dialog" aria-modal="true" aria-labelledby="vt">
 <div class="bar2"><b id="vt"></b><a id="vo" target="_blank" rel="noopener">פתח בחלון</a><button class="ghost" id="vx">סגור</button></div>
 <div class="body" id="vb"></div>
 </div>
+<div id="rem" class="modal" role="dialog" aria-modal="true" aria-labelledby="rt">
+<div class="box"><h3 id="rt">תזכורת "לך להתאמן"</h3>
+<label for="rtime" class="hint">באיזו שעה?</label>
+<input type="time" id="rtime" value="17:00">
+<div class="hint">באילו ימים?</div>
+<div class="days" id="rdays"></div>
+<div class="acts">
+<a id="rgoogle" class="btn" target="_blank" rel="noopener">הוסף ליומן Google (אנדרואיד ומחשב)</a>
+<a id="rics" class="ghost" download="lech-lehitamen.ics">הוסף ליומן iPhone / Outlook</a>
+</div>
+<p class="hint">התזכורת נכנסת ליומן שלך, וההתראה "לך להתאמן" תקפוץ בטלפון ובמחשב בשעה שבחרת. ב-Google כדאי לבדוק לפני השמירה שההתראה מוגדרת ל-0 דקות לפני.</p>
+<button class="ghost" id="rx">סגור</button>
+</div></div>
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
 <form id="lf"><h3 id="lt">כניסה להעלאה</h3>
 <input type="email" id="lemail" placeholder="אימייל" autocomplete="username" required>
@@ -406,6 +431,37 @@ $('lf').onsubmit=async e=>{
   if(error){$('lerr').textContent='אימייל או סיסמה שגויים';return}
   $('lpass').value='';$('login').classList.remove('on');setUser(data.user);
 };
+// ---- practice reminder (calendar) ----
+{
+  const DAYS=[['SU','א'],['MO','ב'],['TU','ג'],['WE','ד'],['TH','ה'],['FR','ו'],['SA','ש']];
+  let saved={};try{saved=JSON.parse(localStorage.getItem('drumRemind')||'{}')}catch(e){}
+  if(saved.time)$('rtime').value=saved.time;
+  const on=saved.days||DAYS.map(d=>d[0]);
+  $('rdays').innerHTML=DAYS.map(([c,n])=>`<label><input type="checkbox" value="${c}" ${on.includes(c)?'checked':''}>${n}</label>`).join('');
+  const p2=n=>String(n).padStart(2,'0');
+  const stamp=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(d.getHours())+p2(d.getMinutes())+'00';
+  function upd(){
+    const t=$('rtime').value||'17:00',[hh,mm]=t.split(':').map(Number);
+    const days=[...$('rdays').querySelectorAll('input:checked')].map(i=>i.value);
+    try{localStorage.setItem('drumRemind',JSON.stringify({time:t,days}))}catch(e){}
+    const ok=days.length>0;
+    for(const a of [$('rgoogle'),$('rics')]){a.style.opacity=ok?1:.4;a.style.pointerEvents=ok?'':'none'}
+    if(!ok)return;
+    const idx=days.map(c=>DAYS.findIndex(d=>d[0]===c));
+    const now=new Date();let s=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm);
+    for(let i=0;i<8;i++){if(idx.includes(s.getDay())&&s>now)break;s.setDate(s.getDate()+1)}
+    const e=new Date(s.getTime()+30*60000),rule='RRULE:FREQ=WEEKLY;BYDAY='+days.join(',');
+    const title='לך להתאמן 🥁',link=location.href.split('#')[0];
+    $('rgoogle').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+stamp(s)+'/'+stamp(e)+'&ctz=Asia/Jerusalem&recur='+encodeURIComponent(rule)+'&details='+encodeURIComponent('זמן לתרגל תופים! '+link);
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//drums//he','BEGIN:VEVENT','UID:drums-practice-'+Date.now()+'@nimrod-games','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(s),'DTEND:'+stamp(e),rule,'SUMMARY:'+title,'DESCRIPTION:זמן לתרגל תופים! '+link,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:לך להתאמן','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const old=$('rics').href;if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+    $('rics').href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  }
+  $('rtime').addEventListener('input',upd);$('rdays').addEventListener('change',upd);
+  $('remind').onclick=()=>{upd();$('rem').classList.add('on');$('rtime').focus()};
+  $('rx').onclick=()=>$('rem').classList.remove('on');
+  addEventListener('keydown',e=>{if(e.key==='Escape')$('rem').classList.remove('on')});
+}
 addEventListener('beforeunload',e=>{if(Object.keys(local).length){e.preventDefault();e.returnValue=''}});
 
 if(!window.supabase){st('לא הצלחתי לטעון את הספרייה. בדוק חיבור לאינטרנט.')}

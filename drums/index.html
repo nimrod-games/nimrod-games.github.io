@@ -6,57 +6,96 @@
 <title>שיעורי תופים</title>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script>
-// ===== להדביק כאן את הפרטים מ-Supabase (Project Settings > API) =====
-const SUPABASE_URL = "https://tmsvnnqejdxuzocwnjzw.supabase.co";      // לדוגמה: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_nGDm9s8Zxm7I1XphyqWfiw_Vqoo2Kb4"; // המפתח שנקרא anon / public
-// =====================================================================
+// ===== פרטי Supabase =====
+const SUPABASE_URL = "https://tmsvnnqejdxuzocwnjzw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nGDm9s8Zxm7I1XphyqWfiw_Vqoo2Kb4";
+// =========================
 </script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#f3f1f1,#1e1e1e);--line:light-dark(#e3dede,#2e2e2e);--red:#a4161a;--acc:light-dark(#1f5fd6,#6ea2ff);--mut:light-dark(#5c5656,#a9a3a3)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#f3f1f1,#1e1e1e);--line:light-dark(#e3dede,#2e2e2e);--red:#a4161a;--acc:light-dark(#1f5fd6,#6ea2ff);--mut:light-dark(#5c5656,#a9a3a3);--on:light-dark(#141414,#f2f2f2);--beat:light-dark(#e9e5e5,#262626)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-button,input{font:inherit}
+button,input,textarea{font:inherit}
 button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;font-weight:500}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{background:var(--acc);color:#fff}.ghost{background:var(--soft);color:var(--ink)}
-input[type=text],input[type=email],input[type=password]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+input[type=text],input[type=email],input[type=password],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+[hidden]{display:none!important}
 header{border-bottom:1px solid var(--line)}
-header .in{max-width:1240px;margin:auto;padding:24px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-header h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800}
-header p{margin:6px 0 0;color:var(--mut)}
-header svg{width:min(240px,55vw);height:auto;margin-inline-start:auto}
-#who{margin-inline-start:auto;background:var(--soft);color:var(--ink)}
-main{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 110px)}
-#side{background:var(--soft);border-inline-end:1px solid var(--line);padding:16px 12px;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}
-#drop{padding:20px 20px 60px}
-#folders button{background:var(--bg)!important}
-#folders button[aria-current=true]{background:var(--ink)!important;color:var(--bg)}
-@media(max-width:600px){main{grid-template-columns:130px minmax(0,1fr)}#side{padding:12px 8px}#side h2{font-size:16px}.newf{flex-direction:column}#folders button{font-size:14px;padding:0 8px}#folders .fi{display:none}#drop{padding:14px 12px 40px}#grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
-h2{font-size:20px;margin:0 0 12px}
-#status{margin-bottom:12px;padding:12px 16px;border-radius:10px;background:var(--soft);display:none;white-space:pre-line}
+header .in{padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:800}
+#who{margin-inline-start:auto}
+#status{margin:12px 20px 0;padding:12px 16px;border-radius:10px;background:var(--soft);display:none;white-space:pre-line}
 #status.on{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>שיעורי תופים</h1><button id="who" class="ghost">כניסה להעלאה</button></div></header>
+<div id="status" role="status"></div>
+
+<style>
+#home{max-width:340px;padding:16px 20px 40px}
+#home h2{font-size:20px;margin:0 0 12px}
 .newf{display:flex;gap:8px;margin-bottom:12px}
 #folders{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #folders button{width:100%;text-align:start;display:flex;gap:10px;align-items:center;background:var(--soft);color:var(--ink)}
-#folders button[aria-current=true]{background:var(--ink);color:var(--bg)}
-#folders .n{margin-inline-start:auto;font-size:13px;opacity:.75}
+#folders .n{margin-inline-start:auto;font-size:13px;opacity:.7}
 .fi{width:20px;height:16px;flex:none}
-.empty{color:var(--mut);padding:16px 0}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--mut);padding:12px 0;margin:0}
+</style>
+<section id="home">
+<h2>תיקיות</h2>
+<form class="newf" id="nf" hidden><input type="text" id="fname" placeholder="שם תיקייה חדשה" maxlength="60" aria-label="שם תיקייה חדשה"><button class="btn">הוסף</button></form>
+<ul id="folders"></ul>
+<p class="empty" id="nofold" hidden>עוד אין תיקיות.</p>
+</section>
+
+<style>
+#folder{padding:16px 20px 60px;max-width:1240px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .top h2{margin:0;font-size:clamp(24px,4vw,32px);line-height:1.1}
 .top .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
-.upl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;background:var(--acc);color:#fff;font-weight:500}
-#notes{margin:0 0 20px;display:grid;gap:10px}
-#nform{display:grid;gap:8px}
-#nform textarea{min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical;width:100%}
-#nform button{justify-self:start}
-.note{border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;padding:10px 12px}
-.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.note .nb{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mut)}
-.note .nb .del{margin-inline-start:auto}
-.sub{font-size:16px;margin:4px 0 8px;color:var(--mut);font-weight:500}
+h3.sub{font-size:18px;margin:24px 0 10px}
+.del{min-height:36px;padding:0 10px;background:transparent;color:var(--mut);font-size:13px}
+.del.sure{background:var(--red);color:#fff}
+</style>
+<section id="folder" hidden>
+<div class="top"><button class="ghost" id="back">→ כל התיקיות</button><h2 id="cur"></h2>
+<div class="sp" id="ftools" hidden><button class="del ghost" id="delf">מחק תיקייה</button></div></div>
+
+<style>
+.sheet{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.shead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.shead .ttl{font-size:20px;font-weight:700;flex:1 1 160px}
+.shead input.ttl{font-weight:700}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ctrl label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.ctrl input[type=number]{width:80px}
+.play{background:var(--red);color:#fff;min-width:96px}
+.bars{overflow-x:auto;direction:ltr;padding-bottom:4px}
+.bar{display:grid;grid-template-columns:62px repeat(16,minmax(26px,1fr));min-width:500px;max-width:780px;gap:2px;margin-bottom:10px;direction:ltr}
+.bar .bn{grid-column:1/-1;font-size:12px;color:var(--mut);text-align:left}
+.bar .lb{font-size:12px;display:flex;align-items:center;justify-content:flex-end;padding-inline-end:6px;color:var(--mut);direction:rtl;white-space:nowrap}
+.bar .ct{font-size:11px;text-align:center;color:var(--mut)}
+.cell{aspect-ratio:1;min-height:0;padding:0;border-radius:4px;background:var(--soft);border:0;display:grid;place-items:center;cursor:default}
+.cell.b{background:var(--beat)}
+.cell.on::after{content:"";width:60%;height:60%;border-radius:50%;background:var(--on)}
+.cell.x.on::after{background:none;width:auto;height:auto;content:"✕";font-weight:800;color:var(--on);font-size:clamp(10px,2vw,16px)}
+.edit .cell{cursor:pointer}
+.cell.now{outline:2px solid var(--red);outline-offset:-2px}
+.legend{font-size:13px;color:var(--mut);margin:4px 0 0}
+.dirty{font-size:13px;color:var(--red)}
+</style>
+<h3 class="sub">תווים</h3>
+<button class="btn" id="newsheet" hidden>+ דף תווים חדש</button>
+<div id="sheets"></div>
+<p class="empty" id="nosheet" hidden>אין עדיין תווים בתיקייה הזאת.</p>
+
+<style>
+.upl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;background:var(--soft);color:var(--ink);font-weight:500}
 #prog{color:var(--mut);font-size:14px;margin:0 0 10px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .card .th{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;border-radius:0;padding:0;width:100%}
 .card .th img,.card .th video{width:100%;height:100%;object-fit:cover}
@@ -64,13 +103,21 @@ h2{font-size:20px;margin:0 0 12px}
 .card .meta{padding:8px 10px;display:flex;gap:6px;align-items:center}
 .card .nm{font-size:14px;overflow-wrap:anywhere;flex:1}
 .new{background:var(--acc);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px;flex:none}
-.del{min-height:36px;padding:0 10px;background:transparent;color:var(--mut);font-size:13px}
-.del.sure{background:var(--red);color:#fff}
 #drop.over{outline:3px dashed var(--acc);outline-offset:6px;border-radius:12px}
+</style>
+<div id="drop">
+<div class="top" style="margin:24px 0 10px"><h3 class="sub" style="margin:0">קבצים</h3><label class="upl" id="uplab" hidden>העלה קבצים<input type="file" id="up" multiple hidden accept="image/*,video/*,audio/*,application/pdf"></label></div>
+<p id="prog"></p>
+<div id="grid"></div>
+<p class="empty" id="nofile" hidden>אין קבצים.</p>
+</div>
+</section>
+
+<style>
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;z-index:9;padding:12px}
 .modal.on{display:flex}
-#view .bar{display:flex;gap:8px;align-items:center;color:#fff}
-#view .bar b{flex:1;overflow-wrap:anywhere}
+#view .bar2{display:flex;gap:8px;align-items:center;color:#fff}
+#view .bar2 b{flex:1;overflow-wrap:anywhere}
 #view .body{flex:1;display:grid;place-items:center;min-height:0;padding:10px 0}
 #view img,#view video{max-width:100%;max-height:100%;object-fit:contain}
 #vo{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;text-decoration:none;background:#333;color:#fff}
@@ -78,44 +125,11 @@ h2{font-size:20px;margin:0 0 12px}
 #login form{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(380px,100%);display:grid;gap:12px}
 #login h3{margin:0;font-size:22px}
 #lerr{color:var(--red);margin:0;min-height:1em;font-size:14px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-</head>
-<body>
-<header><div class="in">
-<div><h1>שיעורי תופים</h1><p>התיקיות של השיעורים, בטלפון ובמחשב</p></div>
-<button id="who">כניסה להעלאה</button>
-</div></header>
-
-<main>
-<aside id="side">
-<h2>תיקיות</h2>
-<form class="newf" id="nf" hidden><input type="text" id="fname" placeholder="שם תיקייה חדשה" maxlength="60" aria-label="שם תיקייה חדשה"><button class="btn">הוסף</button></form>
-<ul id="folders"></ul>
-<p class="empty" id="nofold" hidden>עוד אין תיקיות.</p>
-</aside>
-<section id="drop" aria-live="polite">
-<div id="status" role="status"></div>
-<div class="top"><h2 id="cur"></h2>
-<div class="sp" id="tools" hidden><label class="upl">העלה קבצים<input type="file" id="up" multiple hidden accept="image/*,video/*,audio/*,application/pdf"></label><button class="ghost del" id="delf">מחק תיקייה</button></div></div>
-<div id="notes" hidden>
-<h3 class="sub">פתקים</h3>
-<form id="nform" hidden><textarea id="ntext" placeholder="כתוב כאן משהו… למשל: לתרגל את הגרוב 10 דקות ביום, טמפו 80" aria-label="פתק חדש"></textarea><button class="btn">שמור פתק</button></form>
-<div id="nlist"></div>
-</div>
-<h3 class="sub" id="fsub" hidden>קבצים</h3>
-<p id="prog"></p>
-<div id="grid"></div>
-<p class="empty" id="nofile" hidden>התיקייה ריקה.</p>
-</section>
-</main>
-
 <div id="view" class="modal" role="dialog" aria-modal="true" aria-labelledby="vt">
-<div class="bar"><b id="vt"></b><a id="vo" target="_blank" rel="noopener">פתח בחלון</a><button class="ghost" id="vx">סגור</button></div>
+<div class="bar2"><b id="vt"></b><a id="vo" target="_blank" rel="noopener">פתח בחלון</a><button class="ghost" id="vx">סגור</button></div>
 <div class="body" id="vb"></div>
 </div>
-
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
 <form id="lf"><h3 id="lt">כניסה להעלאה</h3>
 <input type="email" id="lemail" placeholder="אימייל" autocomplete="username" required>
@@ -129,7 +143,7 @@ h2{font-size:20px;margin:0 0 12px}
 {
 const $=i=>document.getElementById(i);
 const BUCKET='drums',WEEK=7*864e5;
-let sb=null,user=null,folders=[],files=[],notes=[],cur=null;
+let sb=null,user=null,folders=[],files=[],sheets=[],cur=null;
 const st=t=>{$('status').textContent=t||'';$('status').classList.toggle('on',!!t)};
 const kind=t=>/^image\//.test(t)?'img':/^video\//.test(t)?'vid':/^audio\//.test(t)?'aud':/pdf/.test(t)?'pdf':'file';
 const label={img:'תמונה',vid:'וידאו',aud:'שמע',pdf:'PDF',file:'קובץ'};
@@ -137,24 +151,165 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math
 const urlOf=p=>sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 const icon='<svg class="fi" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
 
+// ---- drum kit rows (top to bottom, like drum notation) ----
+const KIT=[
+  {k:'cr',n:'קראש',x:1},{k:'rd',n:'רייד',x:1},{k:'hh',n:'היי-האט',x:1},{k:'oh',n:'האט פתוח',x:1},
+  {k:'t1',n:'טום 1'},{k:'sn',n:'סנר'},{k:'t2',n:'טום 2'},{k:'ft',n:'טום רצפה'},{k:'bd',n:'בס'}];
+const emptyBar=()=>Object.fromEntries(KIT.map(r=>[r.k,'-'.repeat(16)]));
+const starterBar=()=>{const b=emptyBar();b.hh='x-x-x-x-x-x-x-x-';b.sn='----x-------x---';b.bd='x-------x-x-----';return b};
+
+// ---- views ----
+function show(){
+  const open=!!folders.find(f=>f.id===cur);
+  $('home').hidden=open;$('folder').hidden=!open;
+  if(open){drawFolder()}else{stopPlay();drawFolders()}
+}
+function openFolder(id){cur=id;history.replaceState(null,'','#f-'+id);show();scrollTo(0,0)}
+$('back').onclick=()=>{cur=null;history.replaceState(null,'',location.pathname);show()};
+
 function drawFolders(){
   const ul=$('folders');ul.textContent='';
   for(const f of folders){
     const li=document.createElement('li'),b=document.createElement('button');
     b.innerHTML=icon;const s=document.createElement('span');s.textContent=f.name;b.append(s);
-    const n=document.createElement('span');n.className='n';n.textContent=files.filter(x=>x.folder_id===f.id).length;b.append(n);
-    b.setAttribute('aria-current',f.id===cur);
-    b.onclick=()=>{cur=f.id;try{localStorage.setItem('drumCur',cur)}catch(e){}drawFolders();drawFiles()};
+    const n=document.createElement('span');n.className='n';n.textContent=files.filter(x=>x.folder_id===f.id).length+sheets.filter(x=>x.folder_id===f.id).length;b.append(n);
+    b.onclick=()=>openFolder(f.id);
     li.append(b);ul.append(li);
   }
   $('nofold').hidden=folders.length>0;
 }
+function drawFolder(){
+  const f=folders.find(x=>x.id===cur);if(!f)return;
+  $('cur').textContent=f.name;
+  $('ftools').hidden=!user;$('uplab').hidden=!user;$('newsheet').hidden=!user;
+  drawSheets();drawFiles();
+}
+
+// ---- drum sheets ----
+const local={}; // unsaved edits per sheet id
+function sheetData(s){return local[s.id]||s.data}
+function drawSheets(){
+  const box=$('sheets');box.textContent='';
+  const list=sheets.filter(s=>s.folder_id===cur);
+  $('nosheet').hidden=list.length>0;
+  for(const s of list)box.append(sheetEl(s));
+}
+function sheetEl(s){
+  const d=sheetData(s),ed=!!user,el=document.createElement('div');
+  el.className='sheet'+(ed?' edit':'');el.dataset.id=s.id;
+  const h=document.createElement('div');h.className='shead';
+  if(ed){const t=document.createElement('input');t.type='text';t.className='ttl';t.value=d.title||'';t.placeholder='שם (למשל: גרוב רוק בסיסי)';t.setAttribute('aria-label','שם דף התווים');t.oninput=()=>{edit(s,x=>x.title=t.value,false)};h.append(t)}
+  else{const t=document.createElement('div');t.className='ttl';t.textContent=d.title||'תווים';h.append(t)}
+  if(ed){
+    const dirty=document.createElement('span');dirty.className='dirty';dirty.textContent=local[s.id]?'לא נשמר':'';h.append(dirty);
+    const sv=document.createElement('button');sv.className='btn';sv.textContent='שמור';sv.onclick=()=>saveSheet(s);h.append(sv);
+    const del=document.createElement('button');del.className='del';del.textContent='מחק';sure(del,()=>delSheet(s));h.append(del);
+  }
+  el.append(h);
+  const c=document.createElement('div');c.className='ctrl';
+  const pb=document.createElement('button');pb.className='play';pb.textContent=playing===s.id?'■ עצור':'▶ נגן';pb.onclick=()=>playing===s.id?stopPlay():startPlay(s);c.append(pb);
+  const lb=document.createElement('label');lb.textContent='טמפו';const bpm=document.createElement('input');bpm.type='number';bpm.min=40;bpm.max=240;bpm.value=d.bpm||90;bpm.setAttribute('aria-label','טמפו');
+  bpm.onchange=()=>{const v=Math.max(40,Math.min(240,+bpm.value||90));bpm.value=v;if(ed)edit(s,x=>x.bpm=v,false);else tempBpm[s.id]=v};lb.append(bpm);c.append(lb);
+  if(ed){
+    const ab=document.createElement('button');ab.className='ghost';ab.textContent='+ תיבה';ab.onclick=()=>edit(s,x=>x.bars.push(emptyBar()));c.append(ab);
+    const cb=document.createElement('button');cb.className='ghost';cb.textContent='שכפל תיבה אחרונה';cb.onclick=()=>edit(s,x=>x.bars.push({...x.bars[x.bars.length-1]}));c.append(cb);
+  }
+  el.append(c);
+  const wrap=document.createElement('div');wrap.className='bars';
+  d.bars.forEach((bar,bi)=>{
+    const g=document.createElement('div');g.className='bar';
+    const bn=document.createElement('div');bn.className='bn';bn.textContent='תיבה '+(bi+1);
+    if(ed&&d.bars.length>1){const x=document.createElement('button');x.className='del';x.textContent='הסר תיבה';x.style.minHeight='28px';sure(x,()=>edit(s,y=>y.bars.splice(bi,1)));bn.append(' ',x)}
+    g.append(bn);
+    g.append(document.createElement('span'));
+    ['1','e','&','a','2','e','&','a','3','e','&','a','4','e','&','a'].forEach(t=>{const sp=document.createElement('span');sp.className='ct';sp.textContent=t;g.append(sp)});
+    for(const r of KIT){
+      const l=document.createElement('span');l.className='lb';l.textContent=r.n;g.append(l);
+      const row=bar[r.k]||'-'.repeat(16);
+      for(let i=0;i<16;i++){
+        const b=document.createElement('button');b.className='cell'+(i%4===0?' b':'')+(r.x?' x':'')+(row[i]==='x'?' on':'');
+        b.dataset.step=bi*16+i;b.setAttribute('aria-label',r.n+' תיבה '+(bi+1)+' צעד '+(i+1));b.setAttribute('aria-pressed',row[i]==='x');
+        if(ed)b.onclick=()=>{edit(s,y=>{const cur=y.bars[bi][r.k]||'-'.repeat(16);y.bars[bi][r.k]=cur.slice(0,i)+(cur[i]==='x'?'-':'x')+cur.slice(i+1)},false);b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));if(b.classList.contains('on'))hit(r.k,ac().currentTime)};
+        else b.tabIndex=-1;
+        g.append(b);
+      }
+    }
+    wrap.append(g);
+  });
+  el.append(wrap);
+  const lg=document.createElement('p');lg.className='legend';lg.textContent=ed?'לוחצים על משבצת כדי להוסיף או להוריד מכה. כל שורה היא כלי, וכל טור הוא שש-עשרית. אחרי שינוי לוחצים "שמור".':'1 e & a = חלוקה של כל פעמה לארבע.';el.append(lg);
+  return el;
+}
+const tempBpm={};
+function edit(s,fn,redraw=true){
+  const d=local[s.id]||JSON.parse(JSON.stringify(s.data));
+  fn(d);local[s.id]=d;
+  if(redraw){const old=document.querySelector('.sheet[data-id="'+s.id+'"]');old&&old.replaceWith(sheetEl(s))}
+  else{const dt=document.querySelector('.sheet[data-id="'+s.id+'"] .dirty');if(dt)dt.textContent='לא נשמר'}
+  if(playing===s.id)playData=d;
+}
+async function saveSheet(s){
+  const d=local[s.id];if(!d)return;
+  const {error}=await sb.from('notes').update({text:JSON.stringify({kind:'drums',...d})}).eq('id',s.id);
+  if(error){st('לא הצלחתי לשמור: '+error.message);return}
+  s.data=d;delete local[s.id];
+  const dt=document.querySelector('.sheet[data-id="'+s.id+'"] .dirty');if(dt)dt.textContent='נשמר ✓';
+}
+async function delSheet(s){
+  if(playing===s.id)stopPlay();
+  const {error}=await sb.from('notes').delete().eq('id',s.id);
+  if(error){st('המחיקה נכשלה: '+error.message);return}
+  delete local[s.id];load();
+}
+$('newsheet').onclick=async()=>{
+  const d={kind:'drums',title:'',bpm:90,bars:[starterBar()]};
+  const {data,error}=await sb.from('notes').insert({folder_id:cur,text:JSON.stringify(d)}).select().single();
+  if(error){st('לא הצלחתי ליצור דף תווים: '+error.message+'\nאולי צריך להריץ ב-Supabase את קוד ה-SQL של טבלת notes.');return}
+  await load();
+  const el=document.querySelector('.sheet[data-id="'+data.id+'"]');el&&el.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+// ---- sound (synthesized, no files) ----
+let AC=null,noiseBuf=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;noiseBuf=AC.createBuffer(1,n,n);const c=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume();return AC}
+function noise(t,dur,type,freq,vol,q=1){const a=ac(),s=a.createBufferSource();s.buffer=noiseBuf;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t);s.stop(t+dur+.05)}
+function tone(t,f0,f1,dur,vol){const a=ac(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function hit(k,t){
+  if(k==='bd')tone(t,150,45,.4,1);
+  else if(k==='sn'){tone(t,220,120,.12,.5);noise(t,.18,'highpass',1500,.6)}
+  else if(k==='hh')noise(t,.05,'highpass',7000,.35);
+  else if(k==='oh')noise(t,.3,'highpass',6500,.3);
+  else if(k==='cr')noise(t,1.2,'highpass',4000,.4);
+  else if(k==='rd'){noise(t,.5,'bandpass',8000,.3,2);tone(t,620,600,.4,.08)}
+  else if(k==='t1')tone(t,240,160,.3,.7);
+  else if(k==='t2')tone(t,180,120,.35,.7);
+  else if(k==='ft')tone(t,120,75,.45,.8);
+}
+let playing=null,playData=null,timer=null,step=0,nextT=0;
+function startPlay(s){
+  stopPlay();ac();playing=s.id;playData=sheetData(s);step=0;nextT=AC.currentTime+.08;
+  const btn=document.querySelector('.sheet[data-id="'+s.id+'"] .play');if(btn)btn.textContent='■ עצור';
+  timer=setInterval(sched,25);
+}
+function sched(){
+  const d=playData,total=d.bars.length*16,bpm=tempBpm[playing]||d.bpm||90,dt=60/bpm/4;
+  while(nextT<AC.currentTime+.1){
+    const s=step%total,bar=d.bars[Math.floor(s/16)],i=s%16;
+    for(const r of KIT)if((bar[r.k]||'')[i]==='x')hit(r.k,nextT);
+    const id=playing,when=(nextT-AC.currentTime)*1000;
+    setTimeout(()=>{if(playing!==id)return;document.querySelectorAll('.cell.now').forEach(c=>c.classList.remove('now'));document.querySelectorAll('.sheet[data-id="'+id+'"] .cell[data-step="'+s+'"]').forEach(c=>c.classList.add('now'))},Math.max(0,when));
+    nextT+=dt;step++;
+  }
+}
+function stopPlay(){
+  clearInterval(timer);timer=null;
+  if(playing){const b=document.querySelector('.sheet[data-id="'+playing+'"] .play');if(b)b.textContent='▶ נגן'}
+  playing=null;document.querySelectorAll('.cell.now').forEach(c=>c.classList.remove('now'));
+}
+
+// ---- files ----
 function drawFiles(){
-  const f=folders.find(x=>x.id===cur),g=$('grid');g.textContent='';
-  $('cur').textContent=f?f.name:(folders.length?'בחר תיקייה':'');
-  $('tools').hidden=!(user&&f);
-  $('notes').hidden=!f;$('fsub').hidden=!f;$('nform').hidden=!(user&&f);drawNotes();
-  if(!f){$('nofile').hidden=true;return}
+  const g=$('grid');g.textContent='';
   const list=files.filter(x=>x.folder_id===cur);
   $('nofile').hidden=list.length>0;
   for(const it of list){
@@ -172,25 +327,6 @@ function drawFiles(){
     c.append(th,m);g.append(c);
   }
 }
-function drawNotes(){
-  const l=$('nlist');l.textContent='';
-  const list=notes.filter(n=>n.folder_id===cur);
-  if(!list.length&&!user){const p=document.createElement('p');p.className='empty';p.style.padding='0';p.textContent='אין פתקים.';l.append(p)}
-  for(const n of list){
-    const d=document.createElement('div');d.className='note';
-    const p=document.createElement('p');p.textContent=n.text;
-    const b=document.createElement('div');b.className='nb';
-    const t=document.createElement('span');t.textContent=new Date(n.created_at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});b.append(t);
-    if(user){const x=document.createElement('button');x.className='del';x.textContent='מחק';sure(x,async()=>{const {error}=await sb.from('notes').delete().eq('id',n.id);if(error)st('המחיקה נכשלה: '+error.message);load()});b.append(x)}
-    d.append(p,b);l.append(d);
-  }
-}
-$('nform').onsubmit=async e=>{
-  e.preventDefault();const t=$('ntext').value.trim();if(!t||!cur)return;
-  const {error}=await sb.from('notes').insert({folder_id:cur,text:t});
-  if(error){st('לא הצלחתי לשמור: '+error.message);return}
-  $('ntext').value='';load();
-};
 function sure(btn,fn){let t;const o=btn.textContent;btn.onclick=()=>{if(btn.classList.contains('sure')){clearTimeout(t);btn.classList.remove('sure');btn.textContent=o;fn()}else{btn.classList.add('sure');btn.textContent='בטוח?';t=setTimeout(()=>{btn.classList.remove('sure');btn.textContent=o},3000)}}}
 function openView(it){
   const k=kind(it.type||''),src=urlOf(it.path),b=$('vb');b.textContent='';
@@ -205,16 +341,6 @@ const closeView=()=>{$('view').classList.remove('on');$('vb').textContent=''};
 $('vx').onclick=closeView;
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeView();$('login').classList.remove('on')}});
 
-async function load(){
-  const [a,b,c]=await Promise.all([
-    sb.from('folders').select('*').order('created_at',{ascending:false}),
-    sb.from('files').select('*').order('created_at',{ascending:false}),
-    sb.from('notes').select('*').order('created_at',{ascending:false})]);
-  if(a.error||b.error){st('שגיאה בטעינה: '+((a.error||b.error).message));return}
-  folders=a.data;files=b.data;notes=c.error?[]:c.data;st(c.error?'הפתקים עוד לא מוגדרים ב-Supabase.':'');
-  if(!folders.some(f=>f.id===cur)){let s=null;try{s=localStorage.getItem('drumCur')}catch(e){}cur=folders.some(f=>f.id===s)?s:(folders[0]?.id||null)}
-  drawFolders();drawFiles();
-}
 async function delFile(it){
   await sb.storage.from(BUCKET).remove([it.path]);
   const {error}=await sb.from('files').delete().eq('id',it.id);
@@ -226,14 +352,14 @@ sure($('delf'),async()=>{
   const paths=files.filter(x=>x.folder_id===id).map(x=>x.path);
   if(paths.length)await sb.storage.from(BUCKET).remove(paths);
   const {error}=await sb.from('folders').delete().eq('id',id);
-  if(error)st('המחיקה נכשלה: '+error.message);
-  cur=null;load();
+  if(error){st('המחיקה נכשלה: '+error.message);return}
+  cur=null;history.replaceState(null,'',location.pathname);load();
 });
 $('nf').onsubmit=async e=>{
   e.preventDefault();const n=$('fname').value.trim();if(!n)return;
   const {data,error}=await sb.from('folders').insert({name:n}).select().single();
   if(error){st('לא הצלחתי ליצור תיקייה: '+error.message);return}
-  $('fname').value='';cur=data.id;load();
+  $('fname').value='';await load();openFolder(data.id);
 };
 async function upload(list){
   if(!user||!cur||!list.length)return;
@@ -255,7 +381,23 @@ dz.addEventListener('dragover',e=>{if(user&&cur){e.preventDefault();dz.classList
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{dz.classList.remove('over');if(user&&cur){e.preventDefault();upload([...e.dataTransfer.files])}});
 
-function setUser(u){user=u;$('who').textContent=u?'יציאה ('+(u.email||'מחובר')+')':'כניסה להעלאה';$('nf').hidden=!u;drawFiles()}
+// ---- data ----
+async function load(){
+  const [a,b,c]=await Promise.all([
+    sb.from('folders').select('*').order('created_at',{ascending:false}),
+    sb.from('files').select('*').order('created_at',{ascending:false}),
+    sb.from('notes').select('*').order('created_at',{ascending:true})]);
+  if(a.error||b.error){st('שגיאה בטעינה: '+((a.error||b.error).message));return}
+  folders=a.data;files=b.data;
+  sheets=[];
+  if(!c.error)for(const n of c.data){try{const d=JSON.parse(n.text);if(d&&d.kind==='drums'&&Array.isArray(d.bars))sheets.push({id:n.id,folder_id:n.folder_id,data:d})}catch(e){}}
+  st(c.error?'כדי לכתוב תווים צריך להריץ ב-Supabase את קוד ה-SQL של טבלת notes.':'');
+  if(!cur){const m=location.hash.match(/^#f-(.+)$/);if(m)cur=m[1]}
+  if(playing&&!sheets.some(s=>s.id===playing))stopPlay();
+  show();
+}
+
+function setUser(u){user=u;$('who').textContent=u?'יציאה':'כניסה להעלאה';$('nf').hidden=!u;show()}
 $('who').onclick=async()=>{if(user){await sb.auth.signOut();setUser(null)}else{$('lerr').textContent='';$('login').classList.add('on');$('lemail').focus()}};
 $('lx').onclick=()=>$('login').classList.remove('on');
 $('lf').onsubmit=async e=>{
@@ -264,15 +406,15 @@ $('lf').onsubmit=async e=>{
   if(error){$('lerr').textContent='אימייל או סיסמה שגויים';return}
   $('lpass').value='';$('login').classList.remove('on');setUser(data.user);
 };
+addEventListener('beforeunload',e=>{if(Object.keys(local).length){e.preventDefault();e.returnValue=''}});
 
-if(!SUPABASE_URL||!SUPABASE_ANON_KEY){st('האפליקציה עוד לא מחוברת לאחסון.\nצריך להדביק את SUPABASE_URL ו-SUPABASE_ANON_KEY בראש הקובץ index.html.');$('who').hidden=true}
-else if(!window.supabase){st('לא הצלחתי לטעון את הספרייה. בדוק חיבור לאינטרנט.')}
+if(!window.supabase){st('לא הצלחתי לטעון את הספרייה. בדוק חיבור לאינטרנט.')}
 else{
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   st('טוען…');
   sb.auth.getSession().then(({data})=>setUser(data.session?.user||null));
   load();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!Object.keys(local).length&&!playing)load()});
 }
 }
 </script>

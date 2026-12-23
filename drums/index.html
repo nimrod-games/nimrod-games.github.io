@@ -132,12 +132,14 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 #rem .box{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(420px,100%);display:grid;gap:14px;max-height:100%;overflow-y:auto}
 #rem h3{margin:0;font-size:22px}
 #rem .hint{margin:0;font-size:14px;color:var(--mut)}
-#rtime{min-height:52px;font-size:22px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
-.days{display:flex;flex-wrap:wrap;gap:6px}
-.days label{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500;user-select:none}
-.days input{position:absolute;opacity:0;pointer-events:none}
-.days label:has(input:checked){background:var(--ink);color:var(--bg)}
-.days label:has(input:focus-visible){outline:3px solid var(--acc)}
+#rdays{display:grid;gap:6px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center}
+.dr label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.dr input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.dr input[type=time]{min-height:44px;font-size:17px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
+.dr input[type=time]:disabled{opacity:.35}
+.gl{display:grid;gap:6px}
+.gl a{background:var(--soft);color:var(--ink)}
 #rem .acts{display:grid;gap:8px}
 #rem .acts a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;font-weight:500}
 #pick{align-items:center;justify-content:center}
@@ -153,15 +155,14 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 </div>
 <div id="rem" class="modal" role="dialog" aria-modal="true" aria-labelledby="rt">
 <div class="box"><h3 id="rt">תזכורת "לך להתאמן"</h3>
-<label for="rtime" class="hint">באיזו שעה?</label>
-<input type="time" id="rtime" value="17:00">
-<div class="hint">באילו ימים?</div>
-<div class="days" id="rdays"></div>
+<p class="hint">סמן את הימים ובחר שעה לכל יום.</p>
+<div id="rdays"></div>
 <div class="acts">
-<a id="rgoogle" class="btn" target="_blank" rel="noopener">הוסף ליומן Google (אנדרואיד ומחשב)</a>
-<a id="rics" class="ghost" download="lech-lehitamen.ics">הוסף ליומן iPhone / Outlook</a>
+<a id="rics" class="btn" download="lech-lehitamen.ics">הוסף ליומן iPhone / Outlook (כל הימים יחד)</a>
+<p class="hint" style="margin:6px 0 0">יומן Google (אנדרואיד ומחשב): לוחצים על כל יום בנפרד ושומרים.</p>
+<div id="rgoogle" class="gl"></div>
 </div>
-<p class="hint">התזכורת נכנסת ליומן שלך, וההתראה "לך להתאמן" תקפוץ בטלפון ובמחשב בשעה שבחרת. ב-Google כדאי לבדוק לפני השמירה שההתראה מוגדרת ל-0 דקות לפני.</p>
+<p class="hint">ההתראה "לך להתאמן" תקפוץ בטלפון ובמחשב בכל יום ובשעה שבחרת. ב-Google כדאי לבדוק שההתראה מוגדרת ל-0 דקות לפני.</p>
 <button class="ghost" id="rx">סגור</button>
 </div></div>
 <div id="pick" class="modal" role="dialog" aria-modal="true" aria-labelledby="pt">
@@ -499,34 +500,35 @@ $('lf').onsubmit=async e=>{
   if(error){$('lerr').textContent='אימייל או סיסמה שגויים';return}
   $('lpass').value='';$('login').classList.remove('on');setUser(data.user);
 };
-// ---- practice reminder (calendar) ----
+// ---- practice reminder (calendar): a time per day ----
 {
-  const DAYS=[['SU','א'],['MO','ב'],['TU','ג'],['WE','ד'],['TH','ה'],['FR','ו'],['SA','ש']];
-  let saved={};try{saved=JSON.parse(localStorage.getItem('drumRemind')||'{}')}catch(e){}
-  if(saved.time)$('rtime').value=saved.time;
-  const on=saved.days||DAYS.map(d=>d[0]);
-  $('rdays').innerHTML=DAYS.map(([c,n])=>`<label><input type="checkbox" value="${c}" ${on.includes(c)?'checked':''}>${n}</label>`).join('');
+  const DAYS=[['SU','ראשון'],['MO','שני'],['TU','שלישי'],['WE','רביעי'],['TH','חמישי'],['FR','שישי'],['SA','שבת']];
+  let saved={};try{saved=JSON.parse(localStorage.getItem('drumRemind2')||'{}')}catch(e){}
+  $('rdays').innerHTML=DAYS.map(([c,n],i)=>`<div class="dr"><label><input type="checkbox" id="rd${c}" ${saved[c]?'checked':''}>יום ${n}</label><input type="time" id="rt${c}" value="${(saved[c]||'17:00').replace(/[^0-9:]/g,'')}" aria-label="שעה ביום ${n}"></div>`).join('');
   const p2=n=>String(n).padStart(2,'0');
   const stamp=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(d.getHours())+p2(d.getMinutes())+'00';
+  const nextDate=(di,hh,mm)=>{const now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm);while(d.getDay()!==di||d<=now)d.setDate(d.getDate()+1);return d};
   function upd(){
-    const t=$('rtime').value||'17:00',[hh,mm]=t.split(':').map(Number);
-    const days=[...$('rdays').querySelectorAll('input:checked')].map(i=>i.value);
-    try{localStorage.setItem('drumRemind',JSON.stringify({time:t,days}))}catch(e){}
-    const ok=days.length>0;
-    for(const a of [$('rgoogle'),$('rics')]){a.style.opacity=ok?1:.4;a.style.pointerEvents=ok?'':'none'}
-    if(!ok)return;
-    const idx=days.map(c=>DAYS.findIndex(d=>d[0]===c));
-    const now=new Date();let s=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm);
-    for(let i=0;i<8;i++){if(idx.includes(s.getDay())&&s>now)break;s.setDate(s.getDate()+1)}
-    const e=new Date(s.getTime()+30*60000),rule='RRULE:FREQ=WEEKLY;BYDAY='+days.join(',');
-    const title='לך להתאמן 🥁',link=location.href.split('#')[0];
-    $('rgoogle').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+stamp(s)+'/'+stamp(e)+'&ctz=Asia/Jerusalem&recur='+encodeURIComponent(rule)+'&details='+encodeURIComponent('זמן לתרגל תופים! '+link);
-    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//drums//he','BEGIN:VEVENT','UID:drums-practice-'+Date.now()+'@nimrod-games','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(s),'DTEND:'+stamp(e),rule,'SUMMARY:'+title,'DESCRIPTION:זמן לתרגל תופים! '+link,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:לך להתאמן','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-    const old=$('rics').href;if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
-    $('rics').href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+    const sel={},evs=[],g=$('rgoogle');g.textContent='';
+    const now=new Date(),link=location.href.split('#')[0],title='לך להתאמן 🥁';
+    DAYS.forEach(([c,n],di)=>{
+      const on=$('rd'+c).checked,t=$('rt'+c);t.disabled=!on;if(!on)return;
+      const v=t.value||'17:00',[hh,mm]=v.split(':').map(Number);sel[c]=v;
+      const s=nextDate(di,hh,mm),e=new Date(s.getTime()+30*60000),rule='RRULE:FREQ=WEEKLY;BYDAY='+c;
+      evs.push(['BEGIN:VEVENT','UID:drums-'+c+'-'+Date.now()+'@nimrod-games','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(s),'DTEND:'+stamp(e),rule,'SUMMARY:'+title,'DESCRIPTION:זמן לתרגל תופים! '+link,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:לך להתאמן','TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'));
+      const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='Google: יום '+n+' '+v;
+      a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+stamp(s)+'/'+stamp(e)+'&ctz=Asia/Jerusalem&recur='+encodeURIComponent(rule)+'&details='+encodeURIComponent('זמן לתרגל תופים! '+link);
+      g.append(a);
+    });
+    try{localStorage.setItem('drumRemind2',JSON.stringify(sel))}catch(e){}
+    const ok=evs.length>0,ic=$('rics');ic.style.opacity=ok?1:.4;ic.style.pointerEvents=ok?'':'none';
+    if(!ok){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='סמן לפחות יום אחד.';g.append(p);return}
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//drums//he',...evs,'END:VCALENDAR'].join('\r\n');
+    if(ic.href&&ic.href.startsWith('blob:'))URL.revokeObjectURL(ic.href);
+    ic.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
   }
-  $('rtime').addEventListener('input',upd);$('rdays').addEventListener('change',upd);
-  $('remind').onclick=()=>{upd();$('rem').classList.add('on');$('rtime').focus()};
+  $('rdays').addEventListener('input',upd);$('rdays').addEventListener('change',upd);
+  $('remind').onclick=()=>{upd();$('rem').classList.add('on')};
   $('rx').onclick=()=>$('rem').classList.remove('on');
   addEventListener('keydown',e=>{if(e.key==='Escape')$('rem').classList.remove('on')});
 }

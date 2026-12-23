@@ -84,8 +84,8 @@ h3.sub{font-size:18px;margin:24px 0 10px}
 .cell.x.on::after{background:none;width:auto;height:auto;content:"✕";font-weight:800;color:var(--on);font-size:clamp(10px,2vw,16px)}
 .edit .cell{cursor:pointer}
 .cell.now{outline:2px solid var(--red);outline-offset:-2px}
-.score{background:#fff;color:#000;border-radius:10px;padding:6px 4px;margin-bottom:12px;direction:ltr;overflow:hidden;min-height:60px}
-.score svg{display:block;max-width:100%}
+.score{background:#fff;color:#000;border-radius:10px;padding:6px 4px;margin-bottom:12px;direction:ltr;overflow-x:auto;min-height:60px}
+.score svg{display:block}
 details.ed{margin-top:4px}
 details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
 .legend{font-size:13px;color:var(--mut);margin:4px 0 0}
@@ -333,7 +333,7 @@ function voiceNotes(VF,bar,rows,up){
       const ks=rows.filter(k=>(bar[k]||'')[i]==='x');
       const keys=[...new Set(ks.map(k=>POS[k]))];
       const n=mk(keys,len,false);
-      if(ks.includes('oh'))n.addModifier(new VF.Annotation('o').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0);
+      if(ks.includes('oh'))n.addModifier(new VF.Articulation('ah').setPosition(VF.Modifier.Position.ABOVE),0);
       notes.push(n);if(len<4)grp.push(n);
     });
     if(grp.length>1)beams.push(new VF.Beam(grp));
@@ -344,8 +344,8 @@ function renderScore(box,d){
   box.textContent='';
   if(!window.Vex||!Vex.Flow){box.textContent='לא הצלחתי לטעון את התווים.';return}
   try{
-    const VF=Vex.Flow,W=Math.max(300,box.clientWidth-8),n=d.bars.length;
-    const per=Math.max(1,Math.min(4,n,Math.floor((W-60)/300))),lineH=125,lines=Math.ceil(n/per);
+    const VF=Vex.Flow,n=d.bars.length,per=Math.min(5,n);
+    const W=Math.max(box.clientWidth-8,per*200+80),lineH=125,lines=Math.ceil(n/per);
     const r=new VF.Renderer(box,VF.Renderer.Backends.SVG);r.resize(W,lines*lineH+10);const ctx=r.getContext();
     d.bars.forEach((bar,i)=>{
       const line=Math.floor(i/per),col=i%per,first=col===0,clefW=i===0?75:40;

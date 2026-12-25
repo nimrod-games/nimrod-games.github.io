@@ -227,7 +227,7 @@ const starterBar=()=>{const b=emptyBar();b.hh='x-x-x-x-x-x-x-x-';b.sn='----x----
 
 // ---- views ----
 
-$('homebtn').onclick=()=>{$('song').classList.remove('on');cur=null;showList=true;history.replaceState(null,'',location.pathname);show();scrollTo(0,0)};
+$('homebtn').onclick=()=>{$('song').classList.remove('on');const listOpen=!$('home').hidden;cur=null;showList=!listOpen;history.replaceState(null,'',location.pathname);show();scrollTo(0,0)};
 function show(){
   const open=!!folders.find(f=>f.id===cur);
   $('home').hidden=open||!showList;$('welcome').hidden=open||showList;$('folder').hidden=!open;

@@ -99,7 +99,7 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 .dirty{font-size:13px;color:var(--red)}
 </style>
 <h3 class="sub">תווים</h3>
-<button class="btn" id="newsheet" hidden>+ דף תווים חדש</button>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" id="newsheet" hidden>+ דף תווים חדש</button><button class="ghost" id="songbtn" hidden>🎵 שיר → תווים</button></div>
 <div id="sheets"></div>
 <p class="empty" id="nosheet" hidden>אין עדיין תווים בתיקייה הזאת.</p>
 
@@ -176,6 +176,22 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 <div class="box"><h3 id="pt">מי נכנס?</h3>
 <div class="two"><button class="ghost" id="pOmer">עומר</button><button class="btn" id="pNiv">ניב</button></div>
 </div></div>
+<div id="song" class="modal" role="dialog" aria-modal="true" aria-labelledby="sgt" style="align-items:center;justify-content:center">
+<form class="box" id="sgf" style="background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(440px,100%);display:grid;gap:12px;max-height:100%;overflow-y:auto">
+<h3 id="sgt" style="margin:0;font-size:22px">🎵 שיר → תווים</h3>
+<p class="hint" style="margin:0;font-size:14px;color:var(--mut)">מעלים שיר, והאפליקציה מקשיבה ומנחשת מה התופים מנגנים: בס, סנר והיי-האט. זה ניחוש ראשוני. אחרי זה מתקנים בטבלה מה שצריך.</p>
+<label class="upl" style="justify-content:center">בחר שיר (MP3 / WAV / M4A)<input type="file" id="sgfile" accept="audio/*,video/*" hidden></label>
+<div id="sgname" style="font-size:14px;color:var(--mut);overflow-wrap:anywhere"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+<label style="font-size:13px;color:var(--mut)">מתחיל משנייה<input type="number" id="sgstart" min="0" value="0" style="margin-top:4px"></label>
+<label style="font-size:13px;color:var(--mut)">כמה שניות<select id="sglen" style="margin-top:4px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;padding:0 8px"><option>15</option><option selected>30</option><option>60</option></select></label>
+<label style="font-size:13px;color:var(--mut)">טמפו (ריק = אוטומטי)<input type="number" id="sgbpm" min="50" max="220" placeholder="אוטו" style="margin-top:4px"></label>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="sgsave" checked style="width:20px;height:20px">לשמור את השיר גם בקבצים של התיקייה</label>
+<p id="sgprog" style="margin:0;font-size:14px;color:var(--acc);min-height:1.2em"></p>
+<div style="display:flex;gap:8px"><button class="btn" id="sggo" style="flex:1" disabled>צור תווים</button><button type="button" class="ghost" id="sgx">ביטול</button></div>
+<p style="margin:0;font-size:13px;color:var(--mut)">עובד הכי טוב על קטע שהתופים בו ברורים. בשיר עם הרבה גיטרות ושירה התוצאה פחות מדויקת.</p>
+</form></div>
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
 <form id="lf"><h3 id="lt">כניסה להעלאה</h3>
 <input type="email" id="lemail" placeholder="אימייל" autocomplete="username" required>
@@ -228,7 +244,7 @@ function drawFolders(){
 function drawFolder(){
   const f=folders.find(x=>x.id===cur);if(!f)return;
   $('cur').textContent=f.name;
-  $('ftools').hidden=!user;$('uplab').hidden=!user;$('newsheet').hidden=!user;
+  $('ftools').hidden=!user;$('uplab').hidden=!user;$('newsheet').hidden=!user;$('songbtn').hidden=!user;
   drawSheets();drawFiles();
 }
 
@@ -369,6 +385,101 @@ function renderScore(box,d){
   }catch(e){console.error(e);box.textContent='שגיאה בציור התווים.'}
 }
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{for(const s of sheets){const sc=document.querySelector('.sheet[data-id="'+s.id+'"] .score');if(sc)renderScore(sc,sheetData(s))}},200)});
+
+// ---- song -> drum notation (automatic, approximate) ----
+async function transcribe(file,opt,prog){
+  const sr=22050,hop=256,win=512,fr=sr/hop;
+  prog('קורא את השיר…');
+  const AC0=new (window.AudioContext||window.webkitAudioContext)();
+  const buf=await AC0.decodeAudioData(await file.arrayBuffer());try{AC0.close()}catch(e){}
+  const s0=Math.max(0,Math.min(opt.start,buf.duration-2)),len=Math.min(opt.len,buf.duration-s0);
+  async function band(chain){
+    const oc=new OfflineAudioContext(1,Math.ceil(len*sr),sr),src=oc.createBufferSource();src.buffer=buf;let n=src;
+    for(const [t,f,q] of chain){const b=oc.createBiquadFilter();b.type=t;b.frequency.value=f;if(q)b.Q.value=q;n.connect(b);n=b}
+    n.connect(oc.destination);src.start(0,s0,len);return (await oc.startRendering()).getChannelData(0);
+  }
+  prog('מפריד בס, סנר והיי-האט…');
+  const [lo,mi,hi,bo]=await Promise.all([
+    band([['lowpass',110],['lowpass',110]]),
+    band([['highpass',900],['lowpass',4500],['highpass',900]]),
+    band([['highpass',7000],['highpass',7000]]),
+    band([['bandpass',220,1.2],['bandpass',220,1.2]])]);
+  prog('מחפש מכות…');
+  function onsets(x){
+    const K=Math.floor((x.length-win)/hop),e=new Float32Array(K),o=new Float32Array(K);
+    for(let k=0;k<K;k++){let s=0;const a=k*hop;for(let i=0;i<win;i++){const v=x[a+i];s+=v*v}e[k]=Math.log(1e-10+s)}
+    for(let k=2;k<K;k++)o[k]=Math.max(0,e[k]-e[k-1])+Math.max(0,e[k]-e[k-2])*.5;
+    let mx=0;for(const v of o)mx=Math.max(mx,v);if(mx>0)for(let k=0;k<K;k++)o[k]/=mx;
+    const sorted=[...e].sort((a,b)=>a-b),gate=Math.max(sorted[Math.floor(K*.35)],sorted[Math.floor(K*.99)]-4.5);
+    let mean=0;for(const v of o)mean+=v;mean/=K;let sd=0;for(const v of o)sd+=(v-mean)**2;sd=Math.sqrt(sd/K);
+    const W=Math.round(fr*.25),pk=[];let last=-1e9;
+    for(let k=3;k<K-3;k++){
+      let lm=0,c=0;for(let j=Math.max(0,k-W);j<Math.min(K,k+W);j++){lm+=o[j];c++}lm/=c;
+      const th=lm+Math.max(.06,.9*sd);
+      if(o[k]>th&&o[k]>=o[k-1]&&o[k]>=o[k+1]&&o[k]>=o[k-2]&&o[k]>=o[k+2]&&e[k]>gate&&k-last>fr*.07){pk.push(k);last=k}
+    }
+    return {o,pk,K,e};
+  }
+  // keep only the loud hits when a band has two clear loudness groups (e.g. hi-hat leaking into the snare band)
+  function loud(B,R){
+    const mx=(E,k)=>{let m=-1e9;for(let j=k;j<k+5&&j<E.length;j++)m=Math.max(m,E[j]);return m},f=k=>mx(B.e,k)-(R?.3*mx(R.e,k):0),v=B.pk.map(f);if(v.length<4)return B.pk;
+    let a=Math.min(...v),b=Math.max(...v);
+    for(let it=0;it<20;it++){const A=[],C=[];for(const x of v)(Math.abs(x-a)<=Math.abs(x-b)?A:C).push(x);if(!A.length||!C.length)break;a=A.reduce((p,q)=>p+q)/A.length;b=C.reduce((p,q)=>p+q)/C.length}
+    if(b-a<.8)return B.pk;
+    const cut=(a+b)/2;return B.pk.filter(k=>f(k)>cut);
+  }
+  const L=onsets(lo),M=onsets(mi),H=onsets(hi),BO=onsets(bo),K=Math.min(L.K,M.K,H.K);
+  // tempo by autocorrelation of the combined onset curve
+  const O=new Float32Array(K);for(let k=0;k<K;k++)O[k]=L.o[k]+M.o[k]+.5*H.o[k];
+  let bpm=opt.bpm;
+  if(!bpm){
+    prog('מזהה טמפו…');let best=-1,bl=0;
+    const ac=l=>{let s=0;for(let k=0;k+l<K;k++)s+=O[k]*O[k+l];return s};
+    for(let l=Math.floor(fr*60/180);l<=Math.ceil(fr*60/60);l++){
+      const b=60*fr/l,w=Math.exp(-.5*(Math.log2(b/110)/.6)**2),sc=ac(l)*w;
+      if(sc>best){best=sc;bl=l}
+    }
+    const a=ac(bl-1),b=ac(bl),c=ac(bl+1),d=(a-c)/(2*(a-2*b+c)||1);
+    bpm=Math.round(60*fr/(bl+(isFinite(d)?Math.max(-.5,Math.min(.5,d)):0)));
+  }
+  const st=fr*60/bpm/4,beat=st*4;
+  // beat phase: where do kick+snare onsets line up with the beat grid
+  let bp=0,bs=-1;
+  for(let p=0;p<beat;p+=.5){let s=0;for(let t=p;t<K;t+=beat){const k=Math.round(t);s+=(L.o[k]||0)+(M.o[k]||0)+.3*(H.o[k]||0)}if(s>bs){bs=s;bp=p}}
+  // which beat is "1": kick on 1 and 3, snare on 2 and 4
+  let db=0,ds=-1e9;
+  for(let b=0;b<4;b++){let s=0,j=0;for(let t=bp;t<K;t+=beat,j++){const k=Math.round(t),q=(j-b+400)%4;s+=(q===0||q===2?1:-.5)*(L.o[k]||0)+(q===1||q===3?1:-.5)*(M.o[k]||0)}if(s>ds){ds=s;db=b}}
+  const T=bp+db*beat,start0=T-beat*4*Math.ceil(T/(beat*4));
+  const steps=Math.floor((K-start0)/st),nb=Math.max(1,Math.min(32,Math.ceil(steps/16)));
+  const bars=Array.from({length:nb},()=>emptyBar());
+  const put=(pk,key)=>{for(const k of pk){const n=Math.round((k-start0)/st);if(n<0||n>=nb*16)continue;const b=bars[Math.floor(n/16)],i=n%16;b[key]=b[key].slice(0,i)+'x'+b[key].slice(i+1)}};
+  put(loud(L),'bd');put(loud({...M,pk:loud(M,H)},H),'sn');put(H.pk,'hh');
+  // drop empty bars at the start and end
+  const used=b=>KIT.some(r=>b[r.k].includes('x'));
+  while(bars.length>1&&!used(bars[0]))bars.shift();
+  while(bars.length>1&&!used(bars[bars.length-1]))bars.pop();
+  return {bpm,bars};
+}
+$('songbtn').onclick=()=>{$('sgprog').textContent='';$('song').classList.add('on')};
+$('sgx').onclick=()=>$('song').classList.remove('on');
+$('sgfile').onchange=()=>{const f=$('sgfile').files[0];$('sgname').textContent=f?f.name:'';$('sggo').disabled=!f};
+$('sgf').onsubmit=async e=>{
+  e.preventDefault();const f=$('sgfile').files[0];if(!f||!cur)return;
+  const folder=cur,go=$('sggo');go.disabled=true;const prog=t=>$('sgprog').textContent=t;
+  try{
+    const r=await transcribe(f,{start:+$('sgstart').value||0,len:+$('sglen').value||30,bpm:+$('sgbpm').value||0},prog);
+    prog('שומר…');
+    const title=f.name.replace(/\.[^.]+$/,'')+' (אוטומטי)';
+    const {data,error}=await sb.from('notes').insert({folder_id:folder,text:JSON.stringify({kind:'drums',title,bpm:r.bpm,bars:r.bars})}).select().single();
+    if(error)throw error;
+    if($('sgsave').checked){prog('מעלה את השיר לקבצים…');await upload([f])}
+    prog('');$('song').classList.remove('on');$('sgfile').value='';$('sgname').textContent='';
+    await load();const el=document.querySelector('.sheet[data-id="'+data.id+'"]');el&&el.scrollIntoView({behavior:'smooth',block:'start'});
+    st('נוצרו '+r.bars.length+' תיבות בטמפו '+r.bpm+'. זה ניחוש: שווה להקשיב עם ▶ נגן ולתקן בטבלה.');
+  }catch(err){prog('לא הצלחתי: '+(err.message||err))}
+  go.disabled=false;
+};
+window.__transcribe=transcribe;
 
 // ---- sound (synthesized, no files) ----
 let AC=null,noiseBuf=null;

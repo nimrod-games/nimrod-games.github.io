@@ -38,7 +38,7 @@ header h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:8
 </style>
 </head>
 <body>
-<header><div class="in"><h1>שיעורי תופים</h1><button id="install" class="btn" hidden>📲 התקן אפליקציה</button><button id="remind" class="ghost">⏰ תזכורת אימון</button><button id="who" class="ghost">כניסה להעלאה</button></div></header>
+<header><div class="in"><button id="homebtn" class="ghost">📁 תיקיות</button><h1>שיעורי תופים</h1><button id="install" class="btn" hidden>📲 התקן אפליקציה</button><button id="remind" class="ghost">⏰ תזכורת אימון</button><button id="who" class="ghost">כניסה להעלאה</button></div></header>
 <div id="status" role="status"></div>
 
 <style>
@@ -228,6 +228,7 @@ function show(){
   if(open){drawFolder()}else{stopPlay();drawFolders()}
 }
 function openFolder(id){cur=id;history.replaceState(null,'','#f-'+id);show();scrollTo(0,0)}
+$('homebtn').onclick=()=>{$('song').classList.remove('on');$('back').click()};
 $('back').onclick=()=>{cur=null;history.replaceState(null,'',location.pathname);show()};
 
 function drawFolders(){

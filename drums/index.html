@@ -51,7 +51,10 @@ header h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:8
 .fi{width:20px;height:16px;flex:none}
 .empty{color:var(--mut);padding:12px 0;margin:0}
 </style>
-<section id="home">
+<section id="welcome" style="padding:48px 20px;text-align:center;color:var(--mut)">
+<p style="font-size:18px;margin:0">לחץ על <b style="color:var(--ink)">📁 תיקיות</b> כדי לראות את התיקיות.</p>
+</section>
+<section id="home" hidden>
 <h2>תיקיות</h2>
 <form class="newf" id="nf" hidden><input type="text" id="fname" placeholder="שם תיקייה חדשה" maxlength="60" aria-label="שם תיקייה חדשה"><button class="btn">הוסף</button></form>
 <ul id="folders"></ul>
@@ -206,6 +209,7 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 {
 const $=i=>document.getElementById(i);
 const BUCKET='drums',WEEK=7*864e5;
+let showList=false;
 let sb=null,user=null,folders=[],files=[],sheets=[],cur=null;
 const st=t=>{$('status').textContent=t||'';$('status').classList.toggle('on',!!t)};
 const kind=t=>/^image\//.test(t)?'img':/^video\//.test(t)?'vid':/^audio\//.test(t)?'aud':/pdf/.test(t)?'pdf':'file';
@@ -222,14 +226,15 @@ const emptyBar=()=>Object.fromEntries(KIT.map(r=>[r.k,'-'.repeat(16)]));
 const starterBar=()=>{const b=emptyBar();b.hh='x-x-x-x-x-x-x-x-';b.sn='----x-------x---';b.bd='x-------x-x-----';return b};
 
 // ---- views ----
+
+$('homebtn').onclick=()=>{$('song').classList.remove('on');cur=null;showList=true;history.replaceState(null,'',location.pathname);show();scrollTo(0,0)};
 function show(){
   const open=!!folders.find(f=>f.id===cur);
-  $('home').hidden=open;$('folder').hidden=!open;
+  $('home').hidden=open||!showList;$('welcome').hidden=open||showList;$('folder').hidden=!open;
   if(open){drawFolder()}else{stopPlay();drawFolders()}
 }
 function openFolder(id){cur=id;history.replaceState(null,'','#f-'+id);show();scrollTo(0,0)}
-$('homebtn').onclick=()=>{$('song').classList.remove('on');$('back').click()};
-$('back').onclick=()=>{cur=null;history.replaceState(null,'',location.pathname);show()};
+$('back').onclick=()=>{cur=null;showList=true;history.replaceState(null,'',location.pathname);show()};
 
 function drawFolders(){
   const ul=$('folders');ul.textContent='';

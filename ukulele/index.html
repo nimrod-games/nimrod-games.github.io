@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d2a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="יוקלילה">
+<title>חוברת יוקלילה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: spiral-bound workbook page on graph paper, table of contents on the side */
+:root{
+  --paper:#fbfcfd; --desk:#e6ecef; --grid:#dde6ec; --ink:#1d2a33; --muted:#5d6e7a;
+  --koa:#a85a24; --koa-soft:#f3e3d6; --teal:#17707a; --teal-soft:#d8eef0;
+  --good:#2e8b4e; --good-soft:#dcf2e3; --bad:#c2412d; --bad-soft:#f8e0db; --line:#c9d5dc;
+  --f-display:"Secular One","Arial Hebrew",Arial,sans-serif;
+  --f-body:"Assistant","Segoe UI",Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#18222a; --desk:#10171c; --grid:#223039; --ink:#e4ecf0; --muted:#94a6b2;
+  --koa:#e09a62; --koa-soft:#3a2a1e; --teal:#5cc2cc; --teal-soft:#173a3f;
+  --good:#5ccf84; --good-soft:#173826; --bad:#f07a66; --bad-soft:#3d1f1a; --line:#2f3f49; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font:17px/1.6 var(--f-body)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,2vw,env(safe-area-inset-right,0px)) 10px max(16px,2vw,env(safe-area-inset-left,0px))}
+body{padding-bottom:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent}
+.installbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--koa-soft);border:1.5px solid var(--koa);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.95rem}
+.installbar b{color:var(--koa)}
+.top h1{font:400 1.35rem var(--f-display);margin:0;letter-spacing:.01em}
+.top h1 span{color:var(--koa)}
+.mic{background:var(--koa);color:#fff;border:0;border-radius:999px;padding:6px 16px;font-weight:700}
+.mic.on{background:var(--good)}
+.meter{width:90px;height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--good);transition:width .05s}
+.live{font-family:var(--f-mono);font-size:.9rem;display:flex;gap:14px;opacity:.9}
+.live b{color:var(--koa)}
+.sens{display:flex;align-items:center;gap:6px;font-size:.85rem;opacity:.85;margin-inline-start:auto}
+.sens input{width:90px}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;max-width:1180px;margin:0 auto;padding:24px max(16px,2vw) 60px}
+nav.toc{position:sticky;top:76px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 0}
+nav.toc h2{font:400 1rem var(--f-display);margin:0 16px 8px;color:var(--muted)}
+.prog{margin:0 16px 12px;height:6px;background:var(--grid);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--koa)}
+nav.toc ol{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
+nav.toc li button{display:flex;gap:10px;width:100%;text-align:right;background:none;border:0;padding:6px 16px;color:var(--ink);align-items:baseline}
+nav.toc li button:hover{background:var(--teal-soft)}
+nav.toc li button.cur{background:var(--koa-soft);font-weight:700}
+nav.toc .num{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);min-width:1.6em}
+nav.toc .chk{margin-inline-start:auto;color:var(--good);font-size:.85rem}
+nav.toc .ch{font-size:.75rem;letter-spacing:.06em;color:var(--teal);padding:10px 16px 2px;font-weight:700}
+.tocsel{display:none}
+.page{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:4px 10px 10px 4px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px;padding:34px 56px 34px 40px;min-height:70vh;box-shadow:0 2px 0 var(--line)}
+.page::before{content:"";position:absolute;inset:18px 14px 18px auto;width:14px;
+  background:radial-gradient(circle at 7px 7px,var(--desk) 5px,transparent 6px) 0 0/14px 34px repeat-y}
+.eyebrow{font-size:.8rem;letter-spacing:.08em;color:var(--teal);font-weight:700}
+.page h2{font:400 2rem/1.2 var(--f-display);margin:2px 0 14px;text-wrap:balance}
+.body{max-width:66ch}
+.body p{margin:0 0 12px}
+.body ul{margin:0 0 12px;padding-inline-start:22px}
+.tip{background:var(--teal-soft);border-inline-start:4px solid var(--teal);padding:10px 14px;border-radius:4px;margin:14px 0;max-width:66ch}
+.ex{margin-top:22px;border:2px dashed var(--koa);border-radius:10px;padding:18px;background:var(--paper)}
+.ex h3{font:400 1.25rem var(--f-display);margin:0 0 6px;color:var(--koa)}
+.ex .status{font-weight:700;min-height:1.6em;margin:8px 0}
+.ex .status.ok{color:var(--good)} .ex .status.no{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:8px 18px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn:disabled{opacity:.45;cursor:default}
+.hbtn{background:none;border:0;color:inherit;font:inherit;padding:0}
+.switch{display:block;margin:-4px 16px 10px;background:none;border:0;color:var(--teal);font-weight:700;padding:0;font-size:.9rem}
+.mobnav{display:none;gap:8px;align-items:center;margin-bottom:10px}
+.wrap.home{grid-template-columns:minmax(0,1fr);max-width:980px}
+.wrap.home nav.toc,.wrap.home .mobnav{display:none!important}
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:18px}
+.course{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.course:hover{border-color:var(--koa)}
+.course h3{font:400 1.6rem var(--f-display);margin:0}
+.course p{margin:0;color:var(--muted)}
+.cicon{width:48px;height:48px;border-radius:50%;background:var(--koa-soft);color:var(--koa);display:grid;place-items:center;font-size:1.6rem}
+.course .diagrams svg{width:72px;height:auto}
+.course .diagrams figcaption{font-size:1rem}
+.cmeta{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted);margin-top:auto}
+.cmeta .prog{flex:1;margin:0}
+.course .btn{align-self:stretch;padding:10px 16px}
+.playcard{margin-top:20px;flex-direction:row;align-items:center;flex-wrap:wrap;border-color:var(--koa);background:var(--koa-soft)}
+.playcard>div:nth-child(2){flex:1}
+.playcard .btn{align-self:center;flex:0 0 auto}
+.playcard.locked{border-style:dashed;border-color:var(--line);background:var(--paper)}
+.linkbtn{background:none;border:0;color:var(--teal);text-decoration:underline;font-size:.9rem;padding:0}
+.search input{width:100%;max-width:560px;font:inherit;font-size:1.1rem;padding:10px 14px;border-radius:8px;border:2px solid var(--koa);background:var(--paper);color:var(--ink)}
+.songs{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.song{display:flex;gap:4px;min-width:0}
+.sbtn{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;text-align:right;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink)}
+.sbtn:hover{border-color:var(--koa)}
+.sname{font-weight:700}
+.stype{font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--teal-soft);color:var(--teal)}
+.stype.chords{background:var(--koa-soft);color:var(--koa)} .stype.mine{background:var(--grid);color:var(--muted)}
+.sprog{margin-inline-start:auto;font-size:.8rem;color:var(--good)}
+.mini{background:var(--paper);border:1.5px solid var(--line);border-radius:8px;color:var(--muted);padding:0 10px;white-space:nowrap}
+.addsong .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px;max-width:72ch}
+.addsong code{font-family:var(--f-mono);background:var(--grid);padding:0 4px;border-radius:3px}
+.addsong input,.addsong textarea{font:inherit;padding:8px 10px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.addsong #dName{flex:1;min-width:180px}
+.addsong textarea{width:100%;margin:10px 0;font-family:var(--f-mono);font-size:.95rem}
+.addsong .bpm input{width:70px}
+.seg{display:inline-flex;border:1.5px solid var(--teal);border-radius:8px;overflow:hidden}
+.seg button{background:var(--paper);color:var(--teal);border:0;padding:6px 14px;font-weight:700}
+.seg button.on{background:var(--teal);color:#fff}
+.warnt{color:var(--bad)}
+.listensong{border-color:var(--koa);margin-bottom:16px;background:var(--koa-soft)}
+.listensong .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px;max-width:72ch}
+.listensong .seg{flex-wrap:wrap}
+.txst{font-weight:700;color:var(--koa)}
+.txsum{margin-top:14px;font-weight:700}
+.txprev{display:flex;flex-direction:column;gap:4px;margin:10px 0;max-height:260px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}
+.txline{display:flex;flex-wrap:wrap;gap:6px}
+.txline span.now{background:var(--koa);color:#fff;transform:scale(1.08)}
+.pbrow{margin-top:10px}
+.demorow{margin-top:8px}
+.demohint{font-size:.9rem;color:var(--muted)}
+.demo{box-shadow:0 0 0 3px var(--koa)!important;background:var(--koa-soft)!important}
+.btn.sm2{padding:6px 14px}
+.pbvol{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.pbvol input{width:100px}
+.txline span{transition:background .1s;min-width:44px;text-align:center;padding:3px 6px;border-radius:6px;background:var(--grid);font:400 1rem var(--f-display)}
+.pad{display:flex;flex-direction:column;gap:6px;direction:ltr;margin-bottom:10px}
+.padrow{display:flex;flex-wrap:wrap;gap:6px}
+.pad button{min-width:58px;padding:8px 6px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:400 1.05rem var(--f-display);line-height:1.1}
+.pad button small{display:block;font:500 .65rem var(--f-body);color:var(--muted)}
+.pad button:hover{border-color:var(--koa);background:var(--koa-soft)}
+.pad button:active{transform:translateY(1px)}
+.pad .tools button{font:600 .85rem var(--f-body);min-width:0;padding:8px 12px;color:var(--teal);border-color:var(--teal)}
+.findsong{border-color:var(--teal);margin-bottom:16px}
+.findsong h3{color:var(--teal)}
+.findsong .hint,.links .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px;max-width:72ch}
+.findsong input{flex:1;min-width:160px;font:inherit;padding:8px 10px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.links{margin-top:10px}
+.links a{text-decoration:none}
+#dInfo{flex:1;min-width:0}
+.savebar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px;font-size:.92rem}
+.savebar span{margin-inline-end:auto}
+.savebar .okm{color:var(--good)} .savebar .warn{color:var(--bad);font-weight:700}
+.btn.sm{padding:4px 12px;font-size:.88rem;background:var(--paper)}
+.pager{display:flex;justify-content:space-between;margin-top:26px;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;justify-content:flex-start}
+.chip{min-width:52px;text-align:center;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--paper);font-family:var(--f-mono);line-height:1.2}
+.chip small{display:block;font-family:var(--f-body);font-size:.72rem;color:var(--muted)}
+.chip.cur{border-color:var(--koa);background:var(--koa-soft);transform:translateY(-2px)}
+.chip.done{border-color:var(--good);background:var(--good-soft)}
+.diagrams{display:flex;flex-wrap:wrap;gap:18px;direction:ltr}
+.diagrams figure{margin:0;text-align:center}
+.diagrams figcaption{font:400 1.2rem var(--f-display)}
+svg text{font-family:var(--f-mono)}
+.tuner{direction:ltr;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.strs{display:flex;gap:10px}
+.str{width:62px;padding:8px 0;text-align:center;border-radius:8px;border:2px solid var(--line);font:400 1.5rem var(--f-display)}
+.str small{display:block;font:500 .7rem var(--f-mono);color:var(--muted)}
+.str.act{border-color:var(--koa)} .str.done{border-color:var(--good);background:var(--good-soft)}
+.big{font:400 3rem/1 var(--f-display);direction:ltr;text-align:center;min-width:110px}
+.big small{display:block;font:500 .85rem var(--f-mono);color:var(--muted);margin-top:6px}
+.counter{display:flex;gap:6px}
+.counter i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.counter i.on{background:var(--good);border-color:var(--good)}
+.grid8{direction:ltr;display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:520px}
+.slot{height:44px;border-radius:6px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1rem;line-height:1;background:var(--paper)}
+.slot small{font:500 .65rem var(--f-mono);color:var(--muted)}
+.slot.rest{opacity:.5}
+.slot.now{border-color:var(--koa);box-shadow:0 0 0 2px var(--koa) inset}
+.slot.hit{background:var(--good-soft);border-color:var(--good)}
+.slot.miss{background:var(--bad-soft);border-color:var(--bad)}
+.chart{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px}
+.cbox{border:2px solid var(--line);border-radius:8px;padding:12px 6px;text-align:center;font:400 1.5rem var(--f-display);background:var(--paper)}
+.cbox small{display:block;font:500 .7rem var(--f-mono);color:var(--muted)}
+.cbox.now{border-color:var(--koa);background:var(--koa-soft)}
+.cbox.ok{border-color:var(--good);background:var(--good-soft)}
+.cbox.no{border-color:var(--bad);background:var(--bad-soft)}
+.stars{color:var(--koa);font-size:1.3rem;letter-spacing:3px}
+.lvl{height:14px;border-radius:7px;background:var(--grid);overflow:hidden;max-width:360px;flex:1}
+.lvl i{display:block;height:100%;width:0;background:var(--teal)}
+@media (max-width:820px){
+  .top{gap:8px 12px}.top h1{font-size:1.15rem}.mic{padding:6px 12px;font-size:.9rem}.meter{width:60px}.sens{font-size:.8rem;margin-inline-start:0}.sens input{width:70px}
+  .page::before{display:none}.page{padding:20px 16px}.page h2{font-size:1.6rem}
+  .ex{padding:14px}.pad button{min-width:52px}
+  .wrap{grid-template-columns:1fr}
+  nav.toc{display:none}
+  .mobnav{display:flex}
+  .tocsel{display:block;flex:1;width:100%;padding:8px;font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+  .page{padding:24px 34px 24px 18px}
+  .live{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><button id="homeBtn" class="hbtn" title="בחירת קורס">חוברת <span>יוקלילה</span></button></h1>
+  <button class="mic" id="micBtn">🎤 הפעל מיקרופון</button>
+  <div class="meter" title="עוצמת קול"><i id="meterFill"></i></div>
+  <div class="live" id="live" aria-live="off">תו: <b id="liveNote">—</b> אקורד: <b id="liveChord">—</b></div>
+  <label class="sens">רגישות <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></label>
+</header>
+<div class="wrap" id="wrap">
+  <nav class="toc" aria-label="תוכן העניינים">
+    <h2 id="tocTitle">תוכן העניינים</h2>
+    <button class="switch" id="switchBtn">↩ החלפת קורס</button>
+    <div class="prog"><i id="progFill"></i></div>
+    <ol id="tocList"></ol>
+  </nav>
+  <main>
+    <div class="installbar" id="installBar" hidden><span id="installTxt"></span><button class="btn sm2" id="installBtn" hidden>התקן</button><button class="btn ghost sm" id="installX">סגור</button></div>
+    <div class="mobnav"><select class="tocsel" id="tocSel" aria-label="בחר שיעור"></select><button class="btn ghost sm" id="switchBtn2">↩ קורסים</button></div>
+    <div class="savebar"><span id="saveMsg"></span>
+      <button class="btn ghost sm" id="btnReconnect" hidden>🔗 המשך מקובץ ההתקדמות</button>
+      <button class="btn ghost sm" id="btnSaveFile">💾 שמור לקובץ במחשב</button>
+      <button class="btn ghost sm" id="btnLoad">📂 טען התקדמות</button>
+      <input type="file" id="loadInput" accept=".json,application/json" hidden></div>
+    <article class="page" id="page"></article>
+  </main>
+</div>
+
+<script>
+/* ===================== Music data ===================== */
+const NOTE_EN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_HE=['דו','דו#','רה','רה#','מי','פה','פה#','סול','סול#','לה','לה#','סי'];
+const OPEN={G:67,C:60,E:64,A:69};          // standard re-entrant tuning G4 C4 E4 A4
+const midiAt=(s,f)=>OPEN[s]+f;
+const CHORDS={
+  C:{tones:[0,4,7],frets:[0,0,0,3],fingers:[0,0,0,3]},
+  Am:{tones:[9,0,4],frets:[2,0,0,0],fingers:[2,0,0,0]},
+  F:{tones:[5,9,0],frets:[2,0,1,0],fingers:[2,0,1,0]},
+  G:{tones:[7,11,2],frets:[0,2,3,2],fingers:[0,1,3,2]},
+  Dm:{tones:[2,5,9]}, Em:{tones:[4,7,11]}, D:{tones:[2,6,9]}, A:{tones:[9,1,4]}, G7:{tones:[7,11,2,5]}, E:{tones:[4,8,11]}
+};
+// chroma templates that also expect some 3rd/5th-harmonic leakage
+for(const k in CHORDS){const t=new Array(12).fill(0);CHORDS[k].tones.forEach((p,i)=>{t[p]+=i===0?1.15:1;t[(p+7)%12]+=.3;t[(p+4)%12]+=.08});
+  const n=Math.hypot(...t);CHORDS[k].tpl=t.map(v=>v/n);}
+
+/* ===================== Lessons ===================== */
+const N=(s,f)=>({s,f});
+const ALL={
+ hello:{title:'שלום, יוקלילה',body:`
+  <p>היוקלילה הקלאסית (סופרן או קונצרט) היא כלי בעל 4 מיתרים. מחזיקים אותה צמוד לחזה, הצוואר פונה שמאלה (לנגנים ימניים), והיד הימנית פורטת מעל המקום שבו הצוואר פוגש את הגוף.</p>
+  <ul><li><b>ראש</b> עם מפתחות כיוון</li><li><b>צוואר</b> עם סריגים (פרטים). "סריג 1" הוא הקרוב ביותר לראש</li><li><b>גוף</b> עם פתח קול</li></ul>
+  <p>המיתרים, מלמעלה (הקרוב לפנים שלך) למטה: <b>G · C · E · A</b>. משפט לזכירה: <i>"גם כל ערב אוכלים"</i>.</p>
+  <div class="tip">האפליקציה מקשיבה דרך המיקרופון. שבו בחדר שקט, במרחק של חצי מטר עד מטר מהמחשב. אם יש לכם אוזניות — עדיף להשתמש בהן בשיעורי הקצב, כדי שהמטרונום לא ייקלט.</div>`,
+  ex:{type:'listen',need:5,title:'בדיקת מיקרופון',desc:'הפעילו את המיקרופון ופרטו 5 פעמים על כל המיתרים הפתוחים, בתנועה אחת למטה עם האגודל.'}},
+ tune:{title:'כיוון המיתרים',body:`
+  <p>יוקלילה לא מכוונת תשמע "לא נכון" גם כשהאצבעות במקום. לפני כל אימון מכוונים.</p>
+  <p>פרטו מיתר אחד בכל פעם. המחוג מראה אם הצליל <b>נמוך</b> (שמאלה — הדקו את המפתח) או <b>גבוה</b> (ימינה — שחררו). כשהמחוג באמצע והמיתר נצבע ירוק — הוא מכוון.</p>
+  <div class="tip">סובבו את המפתח לאט, רבע סיבוב בכל פעם. מיתרים חדשים נמתחים ומתרופפים בימים הראשונים — זה נורמלי.</div>`,
+  ex:{type:'tune',title:'כוונו את ארבעת המיתרים',desc:'החזיקו כל מיתר במרכז במשך חצי שנייה.'}},
+ open:{title:'המיתרים הפתוחים',body:`
+  <p>מיתר "פתוח" הוא מיתר שפורטים בלי ללחוץ עליו. לכל אחד שם של תו:</p>
+  <ul><li><b>G</b> (סול) — המיתר העליון. שימו לב: הוא גבוה יותר מ-C, זה מה שנותן ליוקלילה את הצליל המיוחד</li><li><b>C</b> (דו) — הצליל הנמוך ביותר</li><li><b>E</b> (מי)</li><li><b>A</b> (לה) — המיתר התחתון</li></ul>
+  <p>פרטו כל מיתר בנפרד עם האגודל או האצבע המורה, לפי הסדר שמופיע בתרגיל.</p>`,
+  ex:{type:'notes',title:'נגנו לפי הסדר',desc:'כל תו שנקלט נכון נצבע ירוק.',notes:[N('G',0),N('C',0),N('E',0),N('A',0),N('A',0),N('E',0),N('C',0),N('G',0)]}},
+ astring:{title:'תווים על מיתר A',body:`
+  <p>כשלוחצים מיתר מאחורי סריג, הצליל עולה. כל סריג = חצי טון.</p>
+  <p>על מיתר <b>A</b>: פתוח = <b>A</b> (לה), סריג 2 = <b>B</b> (סי), סריג 3 = <b>C</b> (דו גבוה).</p>
+  <div class="tip">לחצו עם קצה האצבע, קרוב לסריג (לא עליו). אם יש זמזום — לחצו חזק יותר או התקרבו לסריג.</div>
+  <p>אצבעות: סריג 2 ← אצבע אמצעית (2), סריג 3 ← אצבע קמיצה (3).</p>`,
+  ex:{type:'notes',title:'עולים ויורדים',desc:'הלוח מראה איפה לשים את האצבע.',notes:[N('A',0),N('A',2),N('A',3),N('A',2),N('A',0),N('A',3),N('A',0)]}},
+ scale:{title:'סולם דו',body:`
+  <p>עכשיו נכיר את התווים שבעזרתם מנגנים מנגינות פשוטות: <b>דו רה מי פה סול לה סי דו</b>.</p>
+  <ul><li>C — מיתר C פתוח · D — מיתר C סריג 2</li><li>E — מיתר E פתוח · F — מיתר E סריג 1 · G — מיתר E סריג 3</li><li>A — מיתר A פתוח · B — סריג 2 · C — סריג 3</li></ul>
+  <div class="tip">את ה-G אפשר לנגן גם על המיתר העליון הפתוח — האפליקציה מקבלת את שניהם.</div>`,
+  ex:{type:'notes',title:'סולם דו מז׳ור',desc:'לאט ובבירור. אין שעון.',notes:[N('C',0),N('C',2),N('E',0),N('E',1),N('E',3),N('A',0),N('A',2),N('A',3)]}},
+ ode:{title:'אודה לשמחה',body:`
+  <p>המנגינה המפורסמת של בטהובן משתמשת רק בחמישה תווים: C D E F G. כולם על מיתרי C ו-E.</p>
+  <p>נגנו את התווים אחד אחרי השני. כשתווים חוזרים (E E) — פרטו שוב, האפליקציה מחכה לפריטה חדשה.</p>`,
+  ex:{type:'notes',title:'אודה לשמחה',desc:'שתי שורות ראשונות.',notes:[N('E',0),N('E',0),N('E',1),N('E',3),N('E',3),N('E',1),N('E',0),N('C',2),N('C',0),N('C',0),N('C',2),N('E',0),N('E',0),N('C',2),N('C',2)]}},
+ yonatan:{title:'יונתן הקטן',body:`
+  <p>שיר עם מוכר, עם אותם חמישה תווים. נסו לשיר את המנגינה בראש בזמן שאתם מנגנים — זה עוזר לזכור.</p>`,
+  ex:{type:'notes',title:'יונתן הקטן',desc:'שורה ראשונה ושנייה.',notes:[N('E',3),N('E',0),N('E',0),N('E',1),N('C',2),N('C',2),N('C',0),N('C',2),N('E',0),N('E',1),N('E',3),N('E',3),N('E',3),
+    N('E',3),N('E',0),N('E',0),N('E',1),N('C',2),N('C',2),N('C',0),N('E',0),N('E',3),N('E',3),N('C',0)]}},
+ c:{title:'אקורד ראשון: C',body:`
+  <p>אקורד = כמה תווים שמנגנים יחד. האקורד הכי קל ביוקלילה הוא <b>C</b> (דו מז׳ור): אצבע אחת בלבד!</p>
+  <p>שימו את <b>הקמיצה</b> על מיתר A בסריג 3, ופרטו את כל ארבעת המיתרים למטה.</p>
+  <div class="tip">בדיקה: פרטו כל מיתר בנפרד. כולם צריכים להישמע נקי — במיוחד שהקמיצה לא נוגעת במיתר E.</div>`,
+  chords:['C'],ex:{type:'chord',title:'נגנו C',desc:'פרטו את האקורד 4 פעמים, עם הפסקה קצרה בין פריטה לפריטה.',chord:'C',need:4}},
+ am:{title:'אקורד Am',body:`
+  <p><b>Am</b> (לה מינור) — עוד אקורד של אצבע אחת: <b>האמצעית</b> על מיתר G בסריג 2.</p>
+  <p>אקורד מינורי נשמע עצוב יותר ממז׳ורי. נגנו C ואז Am ושמעו את ההבדל.</p>`,
+  chords:['Am'],ex:{type:'chord',title:'נגנו Am',desc:'4 פריטות נקיות.',chord:'Am',need:4}},
+ f:{title:'אקורד F',body:`
+  <p><b>F</b> (פה מז׳ור) הוא בדיוק Am ועוד אצבע: האמצעית נשארת על G סריג 2, והמורה (1) על מיתר E סריג 1.</p>
+  <div class="tip">המעבר Am ← F הוא רק להוסיף אצבע. מצוין להתחלה.</div>`,
+  chords:['Am','F'],ex:{type:'chord',title:'נגנו F',desc:'4 פריטות נקיות.',chord:'F',need:4}},
+ g:{title:'אקורד G',body:`
+  <p><b>G</b> (סול מז׳ור) הוא האקורד הראשון עם שלוש אצבעות, בצורת משולש:</p>
+  <ul><li>מורה (1) — מיתר C, סריג 2</li><li>אמצעית (2) — מיתר A, סריג 2</li><li>קמיצה (3) — מיתר E, סריג 3</li></ul>
+  <p>האגודל מאחורי הצוואר, לא מעליו. ככה האצבעות מתעגלות ולא חוסמות מיתרים אחרים.</p>`,
+  chords:['G'],ex:{type:'chord',title:'נגנו G',desc:'4 פריטות. קחו את הזמן לסדר את האצבעות.',chord:'G',need:4}},
+ quarter:{title:'פריטה ברבעים',body:`
+  <p>קצב הוא מה שהופך אקורדים לשיר. נתחיל בפריטה אחת <b>למטה</b> (↓) על כל פעמה.</p>
+  <p>לחצו "התחל". תשמעו 4 קליקים של ספירה, ואז פרטו C על כל קליק, במשך 4 תיבות. ספרו בקול: <i>אחת, שתיים, שלוש, ארבע</i>.</p>
+  <div class="tip">אם המיקרופון קולט את הקליקים של המטרונום — השתמשו באוזניות או הנמיכו את הרמקולים.</div>`,
+  chords:['C'],ex:{type:'rhythm',title:'↓ ↓ ↓ ↓',desc:'4 תיבות, 70 פעמות לדקה.',bpm:70,bars:4,hits:[[0,'↓'],[1,'↓'],[2,'↓'],[3,'↓']]}},
+ changes:{title:'החלפות אקורדים',body:`
+  <p>הסוד של מעבר מהיר: לא להרים את כל האצבעות רחוק מהמיתרים, ולחפש אצבע "עוגן" שנשארת במקום (למשל במעבר Am ← F).</p>
+  <p>נגנו את הרצף. כל פריטה נכונה מקדמת אתכם הלאה. אין שעון — מהירות תבוא לבד.</p>`,
+  chords:['C','Am','F','G'],ex:{type:'changes',title:'C → Am → F → G',desc:'פריטה אחת לכל אקורד, פעמיים כל הסבב.',seq:['C','Am','F','G','C','Am','F','G']}},
+ island:{title:'מקצב האי',body:`
+  <p>זה המקצב הנפוץ ביותר ביוקלילה: <b>↓ ↓↑ ↑↓↑</b>. ספירה: <i>אחת, שתיים-וְ, (שלוש)-וְ, ארבע-וְ</i>.</p>
+  <p>היד זזה כל הזמן למעלה ולמטה כמו מטוטלת, גם כשלא פוגעים במיתרים. ב"שלוש" היד יורדת באוויר בלי לגעת.</p>
+  <div class="tip">פריטה למעלה (↑) נעשית עם הציפורן של האצבע המורה, וקולטת בעיקר את המיתרים התחתונים. זה בסדר שהיא שקטה יותר.</div>`,
+  chords:['C'],ex:{type:'rhythm',title:'↓ ↓↑ ↑↓↑',desc:'4 תיבות, 60 פעמות לדקה, על אקורד C.',bpm:60,bars:4,hits:[[0,'↓'],[1,'↓'],[1.5,'↑'],[2.5,'↑'],[3,'↓'],[3.5,'↑']]}},
+ song4:{title:'שיר ארבעת האקורדים',body:`
+  <p>מאות שירי פופ בנויים על אותו רצף: <b>C – G – Am – F</b>. עכשיו יש לכם את כל מה שצריך כדי לנגן אותו.</p>
+  <p>כל אקורד נמשך תיבה אחת (4 פעמות). פרטו ↓ על כל פעמה, או נסו את מקצב האי. החליפו אקורד בתחילת כל תיבה — המסגרת הכתומה מראה איפה אתם.</p>
+  <div class="tip">אם המעבר ל-G קשה, התחילו להזיז אצבעות כבר בפעמה 4 של התיבה הקודמת.</div>`,
+  chords:['C','G','Am','F'],ex:{type:'song',title:'C G Am F × 2',desc:'8 תיבות, 72 פעמות לדקה.',bpm:72,seq:['C','G','Am','F','C','G','Am','F']}},
+ song3:{title:'שיר בשלושה אקורדים',body:`
+  <p>רצף נוסף שחוזר בהמון שירים: <b>C – F – G – C</b>. נגנו אותו בקצב איטי ובטוח.</p>
+  <p>כשתסיימו — סיימתם את קורס האקורדים! מכאן אפשר להמשיך ללמוד שירים שאתם אוהבים: חפשו "אקורדים ליוקלילה" ושם השיר.</p>`,
+  chords:['C','F','G'],ex:{type:'song',title:'C F G C × 2',desc:'8 תיבות, 66 פעמות לדקה.',bpm:66,seq:['C','F','G','C','C','F','G','C']}},
+mary:{title:'מרי והכבשה',body:`
+  <p>מנגינת ילדים מוכרת (Mary Had a Little Lamb) עם ארבעה תווים בלבד: C D E ו-G.</p>
+  <p>G כאן הוא מיתר E בסריג 3 — הקמיצה. אפשר גם המיתר העליון הפתוח.</p>`,
+  ex:{type:'notes',title:'מרי והכבשה',desc:'המנגינה כולה.',notes:[N('E',0),N('C',2),N('C',0),N('C',2),N('E',0),N('E',0),N('E',0),N('C',2),N('C',2),N('C',2),N('E',0),N('E',3),N('E',3),
+    N('E',0),N('C',2),N('C',0),N('C',2),N('E',0),N('E',0),N('E',0),N('E',0),N('C',2),N('C',2),N('E',0),N('C',2),N('C',0)]}},
+ twinkle:{title:'כוכב קטן',body:`
+  <p>Twinkle Twinkle Little Star — מנגינה שמוסיפה את התו <b>A</b> (מיתר A פתוח). שימו לב לקפיצה מ-C ל-G בהתחלה.</p>
+  <div class="tip">כל זוג תווים זהים (C C, G G) — פרטו פעמיים. האפליקציה מחכה לפריטה חדשה.</div>`,
+  ex:{type:'notes',title:'כוכב קטן',desc:'שלוש שורות ראשונות.',notes:[N('C',0),N('C',0),N('E',3),N('E',3),N('A',0),N('A',0),N('E',3),N('E',1),N('E',1),N('E',0),N('E',0),N('C',2),N('C',2),N('C',0),
+    N('E',3),N('E',3),N('E',1),N('E',1),N('E',0),N('E',0),N('C',2)]}},
+ frere:{title:'אחינו יעקב',body:`
+  <p>Frère Jacques — המנגינה עוברת על כל התווים שלמדתם, מ-C נמוך ועד A.</p>
+  <p>בשורה האחרונה (C G C) נגנו את ה-G על המיתר העליון הפתוח — זה הצליל הקלאסי של יוקלילה.</p>
+  <p>כשתסיימו — סיימתם את קורס התווים! נסו את קורס האקורדים כדי ללוות שירים.</p>`,
+  ex:{type:'notes',title:'אחינו יעקב',desc:'השיר כולו, כל שורה פעמיים.',notes:[N('C',0),N('C',2),N('E',0),N('C',0),N('C',0),N('C',2),N('E',0),N('C',0),N('E',0),N('E',1),N('E',3),N('E',0),N('E',1),N('E',3),
+    N('E',3),N('A',0),N('E',3),N('E',1),N('E',0),N('C',0),N('E',3),N('A',0),N('E',3),N('E',1),N('E',0),N('C',0),N('C',0),N('G',0),N('C',0),N('C',0),N('G',0),N('C',0)]}},
+ song50:{title:'רצף שנות ה-50',body:`
+  <p>הרצף <b>C – Am – F – G</b> ליווה אינספור שירים משנות ה-50 ועד היום. אותם ארבעה אקורדים, בסדר אחר.</p>
+  <div class="tip">המעבר C ← Am: מרימים את הקמיצה ומניחים את האמצעית. נסו לעשות את שתי התנועות ביחד.</div>`,
+  chords:['C','Am','F','G'],ex:{type:'song',title:'C Am F G × 2',desc:'8 תיבות, 70 פעמות לדקה.',bpm:70,seq:['C','Am','F','G','C','Am','F','G']}},
+ songsad:{title:'מתחילים במינור',body:`
+  <p>אותם אקורדים, אבל מתחילים ב-Am: <b>Am – F – C – G</b>. השיר מקבל צבע רגשי יותר.</p>`,
+  chords:['Am','F','C','G'],ex:{type:'song',title:'Am F C G × 2',desc:'8 תיבות, 72 פעמות לדקה.',bpm:72,seq:['Am','F','C','G','Am','F','C','G']}},
+};
+const COURSES={
+ notes:{name:'קורס תווים',icon:'♪',desc:'לומדים לנגן תו אחרי תו: מהמיתרים הפתוחים, דרך סולם דו, ועד מנגינות שלמות — מרי והכבשה, יונתן הקטן, אודה לשמחה, כוכב קטן ואחינו יעקב.',
+  chapters:[['היכרות',['hello','tune']],['תווים ראשונים',['open','astring','scale']],['מנגינות',['mary','yonatan','ode','twinkle','frere']]]},
+ chords:{name:'קורס אקורדים',icon:'♫',desc:'לומדים אקורדים ומקצבי פריטה ומלווים שירים: C, Am, F, G, פריטה בקצב, החלפות — ובסוף שירים שלמים עם מטרונום.',
+  chapters:[['היכרות',['hello','tune']],['אקורדים',['c','am','f','g']],['קצב',['quarter','changes','island']],['שירים',['song4','song50','songsad','song3']]]}
+};
+const HEB_CH=['א','ב','ג','ד','ה','ו'];
+for(const k in COURSES)COURSES[k].lessons=COURSES[k].chapters.flatMap(([n,ids],ci)=>ids.map(id=>({...ALL[id],id,ch:`פרק ${HEB_CH[ci]} · ${n}`})));
+const OLD_IDS=["hello", "tune", "open", "astring", "scale", "ode", "yonatan", "c", "am", "f", "g", "quarter", "changes", "island", "song4", "song3"];
+let course=null,LESSONS=[];
+/* ===================== "מתחילים לנגן" — songs ===================== */
+const SHAPES={C:'0003',Cm:'0333',C7:'0001',Cmaj7:'0002',Csus4:'0013',Db:'1114','C#m':'1104',Db7:'1112',D:'2220',Dm:'2210',D7:'2223',Dm7:'2213',
+ Eb:'0331',E:'1402',Em:'0432',E7:'1202',Em7:'0202',F:'2010',Fm:'1013',F7:'2313',Gb:'3121','F#m':'2120',G:'0232',Gm:'0231',G7:'0212',Gmaj7:'0222',
+ Ab:'5343',A:'2100',Am:'2000',A7:'0100',Am7:'0000',Asus4:'2200',Dsus4:'0230',Gsus4:'0233',Bb:'3211',Bbm:'3111',Ebm:'3321',Abm:'1342',B:'4322',Bm:'4222',B7:'2322',Bm7:'2222'};
+const QUAL={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],sus4:[0,5,7],sus2:[0,2,7],dim:[0,3,6],aug:[0,4,8],'6':[0,4,7,9]};
+const ROOT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const FLAT={'C#':'Db','D#':'Eb','F#':'Gb','G#':'Ab','A#':'Bb'},SHARP={Db:'C#',Gb:'F#'};
+const CHORD_RE=/^([A-G])(#|b)?(maj7|m7|sus4|sus2|dim|aug|m|7|6)?$/;
+function ensureChord(name){
+  const m=name.match(CHORD_RE);if(!m)return !!CHORDS[name];if(CHORDS[name]&&CHORDS[name].tpl&&CHORDS[name].frets)return true;
+  const root=(ROOT[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,q=m[3]||'';
+  const rn=m[1]+(m[2]||''),alt=(FLAT[rn]||SHARP[rn]||rn)+q,sh=SHAPES[rn+q]||SHAPES[alt];
+  const c=CHORDS[name]||(CHORDS[name]={});c.tones=QUAL[q].map(x=>(x+root)%12);
+  if(!c.frets&&sh){c.frets=[...sh].map(Number);c.fingers=[0,0,0,0]}
+  const t=new Array(12).fill(0);c.tones.forEach((p,i)=>{t[p]+=i===0?1.15:1;t[(p+7)%12]+=.3;t[(p+4)%12]+=.08});const n=Math.hypot(...t);c.tpl=t.map(v=>v/n);return true}
+const BASE_CAND=Object.keys(CHORDS);let CAND=BASE_CAND;
+// note position (first position on a GCEA ukulele)
+const POS={60:['C',0],61:['C',1],62:['C',2],63:['C',3],64:['E',0],65:['E',1],66:['E',2],67:['E',3],68:['E',4],69:['A',0],70:['A',1],71:['A',2],72:['A',3],73:['A',4],74:['A',5],75:['A',6],76:['A',7],77:['A',8],78:['A',9],79:['A',10],80:['A',11],81:['A',12]};
+function posFor(m){while(m<60)m+=12;while(m>81)m-=12;const p=POS[m];return {s:p[0],f:p[1]}}
+const HEB_NOTES={'דו':0,'רה':2,'מי':4,'פה':5,'פא':5,'סול':7,'לה':9,'סי':11};
+function parseNote(tok){
+  let m=tok.match(/^([A-Ga-g])(#|♯|b|♭)?(\d)?('?)$/),pc,acc,oct;
+  if(m){pc=ROOT[m[1].toUpperCase()];acc=m[2];oct=m[3]?+m[3]:(m[4]?5:4)}
+  else{m=tok.match(/^(דו|רה|מי|פה|פא|סול|לה|סי)(#|♯|b|♭)?('?)$/);if(!m)return null;pc=HEB_NOTES[m[1]];acc=m[2];oct=m[3]?5:4}
+  if(acc==='#'||acc==='♯')pc++;else if(acc)pc--;return posFor(12*(oct+1)+pc)}
+function normChord(t){t=t.replace(/[()\[\]]/g,'').replace(/\/[A-G](#|b)?$/,'');const m=t.match(/^([A-G](?:#|b)?)(.*)$/);if(!m)return null;
+  const map={'':'',m:'m',min:'m','-':'m','7':'7','9':'7','11':'7','13':'7','7sus4':'7','m7':'m7','m9':'m7','min7':'m7',maj7:'maj7',M7:'maj7',maj9:'maj7',maj:'',M:'',
+    sus:'sus4',sus4:'sus4',sus2:'sus2',add9:'',add2:'',madd9:'m',dim:'dim',dim7:'dim',o:'dim',aug:'aug','+':'aug','6':'6',m6:'m',
+    '5':''};const q=map[m[2]];if(q===undefined)return null;const r=m[1]+q;return CHORD_RE.test(r)?r:null}
+function parseSong(type,text){
+  const lines=String(text||'').split(/\n|\|/).map(l=>l.trim()).filter(Boolean),bad=new Set();
+  if(type==='chords'){const bars=[];
+    for(const l of lines){const toks=l.split(/[\s,]+/).filter(t=>t&&!/^[-–/.x×:0-9]+$/.test(t));const ch=toks.map(normChord).filter(Boolean);
+      if(!ch.length||ch.length<toks.length/2)continue; // a lyrics line
+      bars.push(...ch);toks.filter(t=>!normChord(t)&&/^[A-G]/.test(t)).forEach(t=>bad.add(t))}
+    return {items:bars,bad:[...bad]}}
+  let phrases=[];for(const l of lines){const ns=[];l.split(/[\s,\-–]+/).filter(Boolean).forEach(t=>{const n=parseNote(t);if(n)ns.push(n);else bad.add(t)});if(ns.length)phrases.push(ns)}
+  if(phrases.length===1&&phrases[0].length>12){const a=phrases[0];phrases=[];for(let i=0;i<a.length;i+=8)phrases.push(a.slice(i,i+8))}
+  return {items:phrases,bad:[...bad]}}
+const LIB=[
+ {id:'mary',name:'מרי והכבשה',alt:'mary had a little lamb',type:'notes',text:'E D C D E E E\nD D D E G G\nE D C D E E E\nE D D E D C'},
+ {id:'yonatan',name:'יונתן הקטן',alt:'hanschen klein',type:'notes',text:'G E E F D D\nC D E F G G G\nG E E F D D\nC E G G C'},
+ {id:'ode',name:'אודה לשמחה',alt:'ode to joy beethoven בטהובן',type:'notes',text:'E E F G G F E D\nC C D E E D D\nE E F G G F E D\nC C D E D C C'},
+ {id:'twinkle',name:'כוכב קטן',alt:'twinkle twinkle little star',type:'notes',text:'C C G G A A G\nF F E E D D C\nG G F F E E D\nG G F F E E D\nC C G G A A G\nF F E E D D C'},
+ {id:'frere',name:'אחינו יעקב',alt:'frere jacques',type:'notes',text:'C D E C C D E C\nE F G E F G\nG A G F E C G A G F E C\nC G C C G C'},
+ {id:'bday',name:'יום הולדת שמח',alt:'happy birthday',type:'notes',text:'C C D C F E\nC C D C G F\nC C C5 A F E D\nBb Bb A F G F'},
+ {id:'jingle',name:'ג׳ינגל בלס',alt:'jingle bells',type:'notes',text:'E E E E E E\nE G C D E\nF F F F F E E E\nE D D E D G\nE E E E E E\nE G C D E\nF F F F F E E E\nG G F D C'},
+ {id:'brahms',name:'שיר ערש של ברהמס',alt:'brahms lullaby',type:'notes',text:'E E G E E G\nE G C5 B A A G\nD E F D D E F\nD F B A G B C5'},
+ {id:'row',name:'שוט שוט סירה',alt:'row row row your boat',type:'notes',text:'C C C D E\nE D E F G\nC5 C5 C5 G G G E E E C C C\nG F E D C'},
+ {id:'london',name:'גשר לונדון',alt:'london bridge',type:'notes',text:'G A G F E F G\nD E F E F G\nG A G F E F G\nD G E C'},
+ {id:'macdonald',name:'לדוד משה הייתה חווה',alt:'old macdonald',type:'notes',text:'F F F C D D C\nA A G G F\nC F F F C D D C\nA A G G F'},
+ {id:'saints',name:'When the Saints',alt:'when the saints go marching in',type:'notes',text:'C E F G\nC E F G\nC E F G E C E D\nE E D C C E G G F\nE F G E C D C'},
+ {id:'susanna',name:'Oh! Susanna',alt:'oh susanna',type:'notes',text:'C D E G G A G E C D E E D C D\nC D E G G A G E C D E E D D C'},
+ {id:'grace',name:'Amazing Grace',alt:'amazing grace',type:'notes',text:'C F A F A G F D C\nC F A F A G C5\nA C5 A C5 A F C D F F D C\nC F A F A G F'},
+ {id:'c-bday',name:'יום הולדת שמח — אקורדים',alt:'happy birthday chords',type:'chords',bpm:80,text:'C G G C\nC F C G C'},
+ {id:'c-saints',name:'When the Saints — אקורדים',alt:'saints chords',type:'chords',bpm:84,text:'C C C C\nC C G G\nC C F F\nC G C C'},
+ {id:'c-susanna',name:'Oh! Susanna — אקורדים',alt:'susanna chords',type:'chords',bpm:80,text:'C C G G\nC C G C\nC C G G\nC C G C'},
+ {id:'c-grace',name:'Amazing Grace — אקורדים',alt:'grace chords',type:'chords',bpm:72,text:'C C F C\nC C G G\nC C F C\nC G C C'},
+ {id:'c-kumbaya',name:'קומבאיה',alt:'kumbaya chords',type:'chords',bpm:72,text:'C F C C\nC F G G\nC F C F\nC G C C'},
+ {id:'c-jingle',name:'ג׳ינגל בלס — אקורדים',alt:'jingle bells chords',type:'chords',bpm:90,text:'C C C C\nF C D G\nC C C C\nF C G C'},
+];
+let mySongs=[],playEarly=false;
+const getSong=id=>LIB.find(s=>s.id===id)||mySongs.find(s=>s.id===id);
+const nameOf=n=>NOTE_EN[midiAt(n.s,n.f)%12];
+function buildSong(song){
+  const P=parseSong(song.type,song.text),L=[],id=k=>`${song.id}:${k}`;
+  if(song.type==='notes'){
+    const all=P.items.flat(),seen=new Map();all.forEach(n=>{const m=midiAt(n.s,n.f);if(!seen.has(m))seen.set(m,n)});
+    const uniq=[...seen.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    L.push({id:id('notes'),ch:'פרק א · התווים של השיר',title:'התווים של השיר',body:`<p>בשיר הזה יש ${uniq.length} תווים שונים. לפני שמנגנים, מכירים כל אחד: איפה הוא על הצוואר ואיך הוא נשמע.</p>
+      <div class="chips">${uniq.map(n=>`<div class="chip">${noteLabel(n)}</div>`).join('')}</div>
+      <div class="tip">המיקום של כל תו מופיע בלוח שבתרגיל. ${uniq.some(n=>n.f>=5)?'יש כאן תווים גבוהים — מחליקים את היד לאורך מיתר A.':''}</div>`,
+      ex:{type:'notes',title:'מנגנים כל תו פעם אחת',desc:'מהנמוך לגבוה.',notes:uniq}});
+    P.items.forEach((ph,k)=>L.push({id:id('p'+k),ch:'פרק ב · שורה אחר שורה',title:`שורה ${k+1}`,body:`<p>שורה ${k+1} מתוך ${P.items.length}. נגנו לאט; כשתווים חוזרים — פורטים שוב.</p>
+      <div class="chips">${ph.map(n=>`<div class="chip">${nameOf(n)}</div>`).join('')}</div>`,ex:{type:'notes',title:`שורה ${k+1}`,desc:'כל תו נכון נצבע ירוק.',notes:ph}}));
+    if(P.items.length>3){const h=Math.ceil(P.items.length/2);
+      [[0,h],[h,P.items.length]].forEach(([a,b],k)=>L.push({id:id('h'+k),ch:'פרק ב · שורה אחר שורה',title:k?'החצי השני':'החצי הראשון',body:`<p>מחברים את שורות ${a+1}–${b} ברצף.</p>`,ex:{type:'notes',title:k?'החצי השני':'החצי הראשון',desc:'בלי לעצור בין השורות.',notes:P.items.slice(a,b).flat()}}))}
+    L.push({id:id('full'),ch:'פרק ג · כל השיר',title:'כל השיר',body:`<p>זה הרגע: מנגנים את <b>${esc(song.name)}</b> מההתחלה ועד הסוף.</p>`,ex:{type:'notes',title:esc(song.name),desc:`${all.length} תווים.`,notes:all}});
+  }else{
+    const bars=P.items,uniq=[...new Set(bars)];uniq.forEach(ensureChord);
+    uniq.forEach(c=>L.push({id:id('c-'+c),ch:'פרק א · האקורדים של השיר',title:`אקורד ${c}`,body:`<p>האקורד <b>${c}</b>${CHORDS[c]&&CHORDS[c].frets?'. עיגול מלא = איפה לוחצים, עיגול ריק למעלה = מיתר פתוח.':' — אין לי שרטוט שלו; חפשו "'+c+' ukulele chord".'}</p>`,
+      ex:{type:'chord',title:`נגנו ${c}`,desc:'3 פריטות נקיות.',chord:c,need:3}}));
+    if(uniq.length>1)L.push({id:id('changes'),ch:'פרק ב · החלפות',title:'החלפות',body:`<p>מתרגלים את המעברים בסדר שבו הם מופיעים בשיר. אין שעון.</p>`,ex:{type:'changes',title:'לפי סדר השיר',desc:'פריטה אחת לכל אקורד.',seq:bars.filter((c,i)=>i===0||c!==bars[i-1]).slice(0,10)}});
+    const bpm=+song.bpm||70;
+    if(bars.length>8)L.push({id:id('half'),ch:'פרק ג · כל השיר',title:'חצי שיר, לאט',body:`<p>8 התיבות הראשונות בקצב איטי.</p>`,ex:{type:'song',title:'8 תיבות ראשונות',desc:`${Math.round(bpm*.85)} פעמות לדקה.`,bpm:Math.round(bpm*.85),seq:bars.slice(0,8)}});
+    L.push({id:id('full'),ch:'פרק ג · כל השיר',title:'כל השיר',body:`<p>מנגנים את <b>${esc(song.name)}</b> מההתחלה ועד הסוף עם מטרונום. פרטו ↓ על כל פעמה, כל אקורד = תיבה.</p>`,ex:{type:'song',title:esc(song.name),desc:`${bars.length} תיבות, ${bpm} פעמות לדקה.`,bpm,seq:bars}});
+  }
+  return L;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===================== Progress ===================== */
+let progress={},pos={notes:0,chords:0},cur=0;
+function migrate(pr){const o={};for(const k in pr){const id=/^\d+$/.test(k)?OLD_IDS[+k]:k;const v=+pr[k];if((ALL[id]||String(id).includes(':'))&&v>0)o[id]=Math.max(o[id]||0,Math.min(3,v))}return o}
+try{const st=JSON.parse(localStorage.getItem('uke-state')||'null');
+  if(st){progress=migrate(st.progress||{});Object.assign(pos,st.pos||{});mySongs=Array.isArray(st.mySongs)?st.mySongs:[];playEarly=!!st.playEarly;course=st.course||null}
+  else{progress=migrate(JSON.parse(localStorage.getItem('uke-progress')||'{}'))}}catch(e){}
+function setCourse(c){CAND=BASE_CAND;
+  if(c&&c.startsWith('song:')){const sg=getSong(c.slice(5));if(!sg)c='play';else{LESSONS=buildSong(sg);if(sg.type==='chords'){const u=[...new Set(parseSong('chords',sg.text).items)];CAND=[...new Set([...u,'C','Am','F','G','Dm','Em'])]}}}
+  if(c&&c!=='play'&&!c.startsWith('song:')&&!COURSES[c])c=null;
+  course=c;if(!c||c==='play')LESSONS=[];else if(COURSES[c])LESSONS=COURSES[c].lessons;
+  cur=LESSONS.length?Math.min(LESSONS.length-1,Math.max(0,+pos[c]||0)):0}
+const courseDone=c=>COURSES[c].lessons.every(l=>progress[l.id]);
+const playOpen=()=>playEarly||courseDone('notes')||courseDone('chords');
+setCourse(course);
+let lsOK=false;
+function save(){if(course)pos[course]=cur;const j=JSON.stringify({progress,pos,course,mySongs,playEarly});try{localStorage.setItem('uke-state',j);lsOK=localStorage.getItem('uke-state')===j}catch(e){lsOK=false}
+  saveToFile();updateSaveBar()}
+/* ---- progress file on the computer (survives clearing the browser / moving the file) ---- */
+const FS='showSaveFilePicker' in window;let fileH=null,fileState='none',lastSaved=null;
+function snapshot(){return JSON.stringify({app:'uke-booklet',v:3,progress,pos,course,mySongs,playEarly,updated:new Date().toISOString()},null,1)}
+function mergeIn(d){if(!d||d.app!=='uke-booklet'||typeof d.progress!=='object')throw new Error('bad');
+  const m=migrate(d.progress);for(const k in m)progress[k]=Math.max(progress[k]||0,m[k]);
+  if(d.pos)for(const c in d.pos)if(Number.isInteger(d.pos[c])&&d.pos[c]>=0)pos[c]=d.pos[c];
+  if(Array.isArray(d.mySongs))d.mySongs.forEach(x=>{if(x&&x.id&&x.name&&x.text&&!mySongs.some(y=>y.id===x.id))mySongs.push({id:String(x.id),name:String(x.name),type:x.type==='chords'?'chords':'notes',text:String(x.text),bpm:+x.bpm||70})});
+  if(d.playEarly)playEarly=true;
+  setCourse(d.course||course)}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('uke-booklet',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kv(key,val){try{const db=await idb();return await new Promise((res,rej)=>{const tx=db.transaction('kv',val===undefined?'readonly':'readwrite'),st=tx.objectStore('kv');
+  const r=val===undefined?st.get(key):st.put(val,key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){return undefined}}
+let writing=Promise.resolve();
+function saveToFile(){if(!fileH||fileState!=='ok')return;const data=snapshot();
+  writing=writing.then(async()=>{try{const w=await fileH.createWritable();await w.write(data);await w.close();lastSaved=new Date();fileState='ok'}catch(e){fileState='lost'}updateSaveBar()})}
+async function pickSaveFile(){try{fileH=await window.showSaveFilePicker({suggestedName:'ukulele-progress.json',types:[{description:'התקדמות יוקלילה',accept:{'application/json':['.json']}}]});
+  fileState='ok';await kv('handle',fileH);saveToFile()}catch(e){if(e.name!=='AbortError'){fileState='lost'}}updateSaveBar()}
+async function reconnectFile(){try{if(await fileH.requestPermission({mode:'readwrite'})!=='granted')return;
+  const d=JSON.parse(await (await fileH.getFile()).text()||'{}');try{mergeIn(d)}catch(e){}fileState='ok';save();render()}catch(e){fileState='lost';updateSaveBar()}}
+async function loadFromFile(f){try{mergeIn(JSON.parse(await f.text()));save();render();flash('ההתקדמות נטענה ✓')}catch(e){flash('הקובץ הזה לא נראה כמו קובץ התקדמות של החוברת')}}
+function downloadFile(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.download='ukulele-progress.json';document.body.appendChild(a);a.click();a.remove();lastSaved=new Date();updateSaveBar()}
+let flashT=0;function flash(m){const e=$('saveMsg');if(!e)return;e.textContent=m;clearTimeout(flashT);flashT=setTimeout(updateSaveBar,3500)}
+function updateSaveBar(){const e=$('saveMsg');if(!e)return;const done=Object.keys(progress).length;
+  let m=`${done} שיעורים הושלמו · `;
+  if(fileState==='ok')m+=`נשמר אוטומטית לקובץ "${fileH.name}"`+(lastSaved?` (${lastSaved.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})})`:'');
+  else m+=lsOK?'נשמר בדפדפן הזה':'⚠ הדפדפן לא שומר — שמרו לקובץ';
+  e.textContent=m;e.className=(fileState==='ok'||lsOK)?'okm':'warn';
+  $('btnSaveFile').textContent=fileState==='ok'?'קובץ אחר…':FS?'💾 שמור לקובץ במחשב':'💾 גיבוי התקדמות לקובץ';
+  $('btnReconnect').hidden=!(fileH&&fileState==='need');}
+function complete(i,stars){const id=LESSONS[i].id;progress[id]=Math.max(progress[id]||0,stars);save();renderToc()}
+
+/* ===================== Audio engine ===================== */
+const A={ctx:null,on:false,thr:0.012,noise:0.004,fluxNoise:0,sens:1,lastOnset:0,ema:null,frames:0,calib:[]};
+const $=id=>document.getElementById(id);
+$('sens').oninput=e=>A.sens=+e.target.value;
+
+async function startMic(){
+  if(A.on)return true;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    A.stream=stream;A.ctx=new (window.AudioContext||window.webkitAudioContext)();keepAwake();
+    const src=A.ctx.createMediaStreamSource(stream);
+    const mk=n=>{const a=A.ctx.createAnalyser();a.fftSize=n;a.smoothingTimeConstant=0;src.connect(a);return a};
+    A.pitchA=mk(2048);A.chromaA=mk(8192);A.onsetA=mk(1024);
+    A.tbuf=new Float32Array(2048);A.cbuf=new Float32Array(4096);A.obuf=new Float32Array(512);A.oprev=new Float32Array(512);
+    A.ac=new Float32Array(400);
+    A.on=true;A.t0=A.ctx.currentTime;
+    $('micBtn').textContent='🎤 מקשיב';$('micBtn').classList.add('on');
+    requestAnimationFrame(loop);
+    return true;
+  }catch(e){
+    $('micBtn').textContent='🎤 אין גישה למיקרופון';
+    alertBox('הדפדפן לא אישר גישה למיקרופון. פתחו את הקובץ ב-Chrome או Edge ואשרו את ההרשאה כשתופיע (סמל המנעול/המיקרופון בשורת הכתובת).');
+    return false;
+  }
+}
+$('micBtn').onclick=async()=>{const was=A.on;if(await startMic()&&!was)render()};
+function alertBox(msg){const s=document.querySelector('.ex .status');if(s){s.textContent=msg;s.className='status no'}}
+
+function detectPitch(buf,sr){
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+  if(rms<A.thr*0.6/A.sens)return null;
+  const maxLag=Math.min(399,Math.floor(sr/170)),minLag=Math.floor(sr/1200),n=buf.length-maxLag,c=A.ac;
+  for(let l=0;l<=maxLag;l++){let s=0;for(let i=0;i<n;i++)s+=buf[i]*buf[i+l];c[l]=s}
+  let d=minLag;while(d<maxLag&&c[d]>c[d+1])d++;
+  let cmax=-1;for(let l=d;l<maxLag;l++)if(c[l]>cmax)cmax=c[l];
+  if(cmax<=0||cmax/c[0]<0.55)return null;
+  let T=-1;for(let l=d+1;l<maxLag;l++){if(c[l]>=c[l-1]&&c[l]>=c[l+1]&&c[l]>=0.9*cmax){T=l;break}}
+  if(T<0)return null;
+  const a=c[T-1],b=c[T],g=c[T+1],den=a-2*b+g;const sh=den?0.5*(a-g)/den:0;
+  const f=sr/(T+sh);const midi=69+12*Math.log2(f/440);
+  return {f,midi,clarity:cmax/c[0]};
+}
+function chroma(){
+  const sr=A.ctx.sampleRate,Nf=A.chromaA.fftSize,buf=A.cbuf;A.chromaA.getFloatFrequencyData(buf);
+  const ch=new Array(12).fill(0);const k0=Math.floor(230*Nf/sr),k1=Math.ceil(1300*Nf/sr);
+  for(let k=k0;k<=k1;k++){
+    const m=Math.pow(10,buf[k]/20),mp=Math.pow(10,buf[k-1]/20),mn=Math.pow(10,buf[k+1]/20);
+    if(m<mp||m<mn)continue;
+    const f=k*sr/Nf,mid=69+12*Math.log2(f/440),r=Math.round(mid),dev=Math.abs(mid-r);if(dev>0.4)continue;
+    const w=(1-dev*1.5)*(f>700?700/f:1);ch[((r%12)+12)%12]+=m*m*w;
+  }
+  return ch;
+}
+function classify(ch){
+  const n=Math.hypot(...ch);if(!n)return null;
+  let best=null,bs=-1,second=-1;
+  for(const k of CAND){if(!CHORDS[k]||!CHORDS[k].tpl)continue;let s=0;for(let i=0;i<12;i++)s+=CHORDS[k].tpl[i]*ch[i]/n;if(s>bs){second=bs;bs=s;best=k}else if(s>second)second=s}
+  return {name:best,score:bs,margin:bs-second};
+}
+function onsetFlux(){
+  const sr=A.ctx.sampleRate,Nf=A.onsetA.fftSize,b=A.obuf;A.onsetA.getFloatFrequencyData(b);
+  const k0=Math.floor(90*Nf/sr),k1=Math.ceil(1500*Nf/sr);let fl=0;
+  for(let k=k0;k<=k1;k++){const m=Math.pow(10,b[k]/20);const d=m-A.oprev[k];if(d>0)fl+=d;A.oprev[k]=m}
+  return fl;
+}
+
+let EX=null; // active exercise handler
+let pend=null; // pending chord window after onset
+function loop(){
+  if(!A.on)return;
+  const t=A.ctx.currentTime,sr=A.ctx.sampleRate;
+  A.pitchA.getFloatTimeDomainData(A.tbuf);
+  let rms=0;for(let i=0;i<A.tbuf.length;i++)rms+=A.tbuf[i]*A.tbuf[i];rms=Math.sqrt(rms/A.tbuf.length);
+  const flux=onsetFlux();
+  // calibration during first ~0.8 s: learn the room's noise floor
+  if(A.calib&&t-A.t0<0.8){A.calib.push([rms,flux]);}
+  else if(A.calib&&A.calib.length){const r=A.calib.map(x=>x[0]).sort((a,b)=>a-b),f=A.calib.map(x=>x[1]).sort((a,b)=>a-b);
+    A.noise=r[Math.floor(r.length*.8)]||0.003;A.fluxNoise=f[Math.floor(f.length*.9)]||0;A.thr=Math.max(0.008,A.noise*3);A.calib=null;}
+  if(A.calib===undefined)A.calib=null;
+  A.fluxAvg=A.fluxAvg==null?flux:A.fluxAvg*0.9+flux*0.1;
+  const thr=A.thr/A.sens;
+  $('meterFill').style.width=Math.min(100,rms/0.15*100)+'%';
+  // onset
+  let onset=false;
+  if(!A.calib&&rms>thr*0.8&&flux>Math.max(A.fluxAvg*2.2,A.fluxNoise*3/A.sens+1e-9)&&t-A.lastOnset>0.09){onset=true;A.lastOnset=t;}
+  // pitch
+  const p=rms>thr?detectPitch(A.tbuf,sr):null;
+  // chroma (continuous EMA + post-onset window)
+  let ch=null;if(rms>thr){ch=chroma();A.ema=A.ema?A.ema.map((v,i)=>v*0.7+ch[i]*0.3):ch;}else if(A.ema&&rms<thr*0.5)A.ema=null;
+  let live=null;if(A.ema&&rms>thr){const c=classify(A.ema);if(c&&c.score>0.72&&c.margin>0.015)live=c.name}
+  if(onset){pend={t0:t,acc:new Array(12).fill(0),n:0}}
+  if(pend&&ch&&t-pend.t0>0.06){ch.forEach((v,i)=>pend.acc[i]+=v);pend.n++}
+  if(pend&&t-pend.t0>0.45){const c=pend.n?classify(pend.acc):null;pend=null;if(c&&EX&&EX.onChord&&!demoMuted())EX.onChord(c,t)}
+  $('liveNote').textContent=p?NOTE_EN[((Math.round(p.midi)%12)+12)%12]+(Math.round(p.midi)/12-1|0):'—';
+  $('liveChord').textContent=live||'—';
+  if(EX&&EX.onFrame&&!demoMuted())EX.onFrame({t,rms,thr,p,onset,live});
+  requestAnimationFrame(loop);
+}
+
+/* metronome */
+const scheduled=[];
+function click(time,accent){const o=A.ctx.createOscillator(),g=A.ctx.createGain();o.frequency.value=accent?3600:3000;
+  g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(accent?0.5:0.3,time+0.002);g.gain.exponentialRampToValueAtTime(0.001,time+0.03);
+  o.connect(g).connect(A.ctx.destination);o.start(time);o.stop(time+0.04);scheduled.push(o)}
+function stopClicks(){scheduled.splice(0).forEach(o=>{try{o.stop()}catch(e){}})}
+
+/* ===================== Drawing helpers ===================== */
+function chordSVG(name){
+  ensureChord(name);const c=CHORDS[name],W=120,H=150,x0=22,dx=25,y0=26,dy=26,css=getComputedStyle(document.documentElement);
+  if(!c||!c.frets)return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="אין שרטוט"><rect x="10" y="20" width="100" height="110" rx="8" fill="none" stroke="${css.getPropertyValue('--line').trim()}" stroke-dasharray="4 4"/><text x="60" y="80" text-anchor="middle" font-size="12" fill="${css.getPropertyValue('--muted').trim()}">אין שרטוט</text></svg>`;
+  const mx=Math.max(...c.frets),base=mx>4?Math.min(...c.frets.filter(f=>f>0))-1:0;
+  const ink=css.getPropertyValue('--ink').trim(),koa=css.getPropertyValue('--koa').trim(),mut=css.getPropertyValue('--muted').trim();
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="אקורד ${name}">`;
+  s+=base?`<text x="${x0-6}" y="${y0+dy*.5+4}" text-anchor="end" font-size="11" fill="${mut}">${base+1}</text>`:`<rect x="${x0}" y="${y0-4}" width="${dx*3}" height="4" fill="${ink}"/>`;
+  for(let i=0;i<4;i++)s+=`<line x1="${x0+i*dx}" y1="${y0}" x2="${x0+i*dx}" y2="${y0+dy*4}" stroke="${ink}" stroke-width="1.5"/>`;
+  for(let j=1;j<=4;j++)s+=`<line x1="${x0}" y1="${y0+j*dy}" x2="${x0+3*dx}" y2="${y0+j*dy}" stroke="${mut}" stroke-width="1"/>`;
+  ['G','C','E','A'].forEach((n,i)=>{s+=`<text x="${x0+i*dx}" y="${H-6}" text-anchor="middle" font-size="11" fill="${mut}">${n}</text>`;
+    const f=c.frets[i]-(c.frets[i]?base:0);if(f===0)s+=`<circle cx="${x0+i*dx}" cy="${y0-13}" r="5" fill="none" stroke="${ink}" stroke-width="1.5"/>`;
+    else s+=`<circle cx="${x0+i*dx}" cy="${y0+(f-.5)*dy}" r="9.5" fill="${koa}"/><text x="${x0+i*dx}" y="${y0+(f-.5)*dy+4}" text-anchor="middle" font-size="11" fill="#fff">${c.fingers[i]||''}</text>`});
+  return s+'</svg>';
+}
+function fretSVG(note){
+  const W=360,H=118,x0=34,dx=60,y0=16,dy=26,css=getComputedStyle(document.documentElement);
+  const ink=css.getPropertyValue('--ink').trim(),koa=css.getPropertyValue('--koa').trim(),mut=css.getPropertyValue('--muted').trim();
+  let s=`<svg width="100%" style="max-width:${W}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="מיקום על הצוואר">`;
+  s+=`<rect x="${x0-3}" y="${y0}" width="5" height="${dy*3}" fill="${ink}"/>`;
+  for(let j=1;j<=5;j++){s+=`<line x1="${x0+j*dx}" y1="${y0}" x2="${x0+j*dx}" y2="${y0+dy*3}" stroke="${mut}"/>`;s+=`<text x="${x0+(j-.5)*dx}" y="${H-4}" text-anchor="middle" font-size="10" fill="${mut}">${j}</text>`}
+  ['A','E','C','G'].forEach((n,i)=>{const y=y0+i*dy;s+=`<line x1="${x0}" y1="${y}" x2="${x0+5*dx}" y2="${y}" stroke="${ink}" stroke-width="${1+i*.3}"/><text x="10" y="${y+4}" font-size="12" fill="${mut}">${n}</text>`;
+    if(note&&note.s===n){const x=note.f===0?x0-14:x0+(note.f-.5)*dx;s+=note.f===0?`<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${koa}" stroke-width="3"/>`:`<circle cx="${x}" cy="${y}" r="10" fill="${koa}"/>`}});
+  return s+'</svg>';
+}
+function noteLabel(n){const m=midiAt(n.s,n.f),pc=m%12;return `${NOTE_EN[pc]}<small>${NOTE_HE[pc]}</small>`}
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+
+/* ===================== Exercises ===================== */
+function micGate(box,startFn){
+  if(A.on){startFn();return}
+  const b=document.createElement('button');b.className='btn';b.textContent='🎤 הפעל מיקרופון והתחל';
+  b.onclick=async()=>{if(await startMic()){b.remove();startFn()}};box.querySelector('.ctl').appendChild(b);
+}
+function setStatus(box,txt,cls){const s=box.querySelector('.status');s.textContent=txt;s.className='status '+(cls||'')}
+function finish(box,i,stars,msg){complete(i,stars);setStatus(box,`${msg} ${starStr(stars)}`,'ok');
+  const nb=box.querySelector('.ctl');if(!nb.querySelector('.go')){const b=document.createElement('button');b.className='btn go';const last=i>=LESSONS.length-1,isSong=course&&course.startsWith('song:');b.textContent=!last?'לשיעור הבא ←':isSong?'🎉 ניגנתם את כל השיר! לשיר הבא ←':'🎉 סיימתם את הקורס! עוברים ל״מתחילים לנגן״ ←';b.onclick=()=>last?openPlay():go(i+1);nb.appendChild(b)}}
+
+const EXS={
+ listen(ex,box,i){
+  box.querySelector('.area').innerHTML=`<div class="row"><div class="counter">${'<i></i>'.repeat(ex.need)}</div><div class="lvl"><i id="lv"></i></div></div>`;
+  let n=0;const dots=box.querySelectorAll('.counter i');
+  micGate(box,()=>{setStatus(box,'מקשיב… פרטו על המיתרים.');EX={onFrame(s){const lv=$('lv');if(lv)lv.style.width=Math.min(100,s.rms/0.15*100)+'%';
+    if(s.onset&&n<ex.need){dots[n++].classList.add('on');if(n===ex.need)finish(box,i,3,'מעולה, המיקרופון שומע אתכם.')}}}});
+ },
+ tune(ex,box,i){
+  const S=['G','C','E','A'];
+  box.querySelector('.area').innerHTML=`<div class="tuner"><div class="strs">${S.map(s=>`<div class="str" data-s="${s}">${s}<small>${OPEN[s]===60?'C4':s+'4'}</small></div>`).join('')}</div>
+   <svg id="gauge" width="260" height="140" viewBox="0 0 260 140" aria-label="מחוג כיוון"></svg><div class="big" id="tnote">—<small id="tcents">פרטו מיתר</small></div></div>`;
+  const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim(),koa=css.getPropertyValue('--koa').trim(),good=css.getPropertyValue('--good').trim(),mut=css.getPropertyValue('--muted').trim();
+  const g=$('gauge');
+  function drawGauge(c,ok){let s='';for(let k=-50;k<=50;k+=10){const a=(k/50)*Math.PI/3,x1=130+Math.sin(a)*100,y1=125-Math.cos(a)*100,x2=130+Math.sin(a)*(k%50?90:84),y2=125-Math.cos(a)*(k%50?90:84);
+     s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k===0?good:mut}" stroke-width="${k===0?3:1.5}"/>`}
+    s+=`<text x="34" y="132" font-size="11" fill="${mut}">♭ נמוך</text><text x="196" y="132" font-size="11" fill="${mut}">גבוה ♯</text>`;
+    if(c!=null){const a=(Math.max(-50,Math.min(50,c))/50)*Math.PI/3;s+=`<line x1="130" y1="125" x2="${130+Math.sin(a)*95}" y2="${125-Math.cos(a)*95}" stroke="${ok?good:koa}" stroke-width="4" stroke-linecap="round"/>`}
+    s+=`<circle cx="130" cy="125" r="6" fill="${ink}"/>`;g.innerHTML=s}
+  drawGauge(null);
+  const done={},hold={};
+  micGate(box,()=>{setStatus(box,'מקשיב… פרטו מיתר אחד.');EX={onFrame(s){
+    if(!s.p){return}
+    let best=null,bc=1e9;for(const st of S){const c=(s.p.midi-OPEN[st])*100;if(Math.abs(c)<Math.abs(bc)){bc=c;best=st}}
+    if(Math.abs(bc)>350){return}
+    const ok=Math.abs(bc)<8;drawGauge(bc,ok);
+    $('tnote').innerHTML=`${best}<small>${bc>0?'+':''}${bc.toFixed(0)} סנט · ${s.p.f.toFixed(1)}Hz</small>`;
+    box.querySelectorAll('.str').forEach(e=>e.classList.toggle('act',e.dataset.s===best));
+    hold[best]=ok?(hold[best]||0)+1:0;
+    if(hold[best]>28&&!done[best]){done[best]=1;box.querySelector(`.str[data-s="${best}"]`).classList.add('done');
+      const left=S.filter(x=>!done[x]);if(!left.length)finish(box,i,3,'כל המיתרים מכוונים!');else setStatus(box,`${best} מכוון. נשארו: ${left.join(' ')}`)}
+  }}});
+ },
+ notes(ex,box,i){
+  box.querySelector('.area').innerHTML=`<div class="chips">${ex.notes.map((n,k)=>`<div class="chip" data-k="${k}">${noteLabel(n)}</div>`).join('')}</div>
+   <div style="margin-top:12px" id="fb"></div><div class="row"><span>שמעתי: <b id="heard" style="font-family:var(--f-mono)">—</b></span><button class="btn ghost" id="rs">מההתחלה</button></div>`;
+  let k=0,fresh=true,stable=0,mistakes=0,lastWrong=-1;const chips=box.querySelectorAll('.chip');
+  function show(){chips.forEach((c,j)=>{c.classList.toggle('cur',j===k);c.classList.toggle('done',j<k)});$('fb').innerHTML=fretSVG(ex.notes[k]);
+    if(k<ex.notes.length){const n=ex.notes[k],pc=midiAt(n.s,n.f)%12;setStatus(box,`נגנו ${NOTE_EN[pc]} (${NOTE_HE[pc]}) — מיתר ${n.s}, ${n.f?'סריג '+n.f:'פתוח'}`)}}
+  $('rs').onclick=()=>{k=0;mistakes=0;fresh=true;show()};
+  show();
+  micGate(box,()=>{show();EX={onFrame(s){
+    if(k>=ex.notes.length)return;
+    if(s.onset)fresh=true;
+    if(!s.p){stable=0;return}
+    const r=Math.round(s.p.midi),pc=((r%12)+12)%12,cents=(s.p.midi-r)*100;$('heard').textContent=NOTE_EN[pc]+' '+(cents>0?'+':'')+cents.toFixed(0);
+    const n=ex.notes[k],tp=midiAt(n.s,n.f)%12;
+    if(pc===tp&&Math.abs(cents)<45){stable++;if(stable>=4&&fresh){fresh=false;stable=0;k++;
+      if(k>=ex.notes.length){chips.forEach(c=>{c.classList.remove('cur');c.classList.add('done')});const st=mistakes<=1?3:mistakes<=4?2:1;finish(box,i,st,mistakes?`סיימתם! (${mistakes} טעויות)`:'מושלם!')}else show()}}
+    else{stable=0;if(fresh&&s.p.clarity>0.8&&lastWrong!==s.t){ // a clear wrong note right after a pluck
+        if(s.t-A.lastOnset>0.12&&s.t-A.lastOnset<0.2){mistakes++;lastWrong=s.t;setStatus(box,`שמעתי ${NOTE_EN[pc]} — צריך ${NOTE_EN[tp]}. נסו שוב.`,'no')}}}
+  }}});
+ },
+ chord(ex,box,i){
+  box.querySelector('.area').innerHTML=`<div class="row"><div class="diagrams"><figure>${chordSVG(ex.chord)}<figcaption>${ex.chord}</figcaption></figure></div>
+   <div><div class="big" id="cbig">—<small>האקורד ששמעתי</small></div><div class="counter" style="margin-top:12px">${'<i></i>'.repeat(ex.need)}</div></div></div>`;
+  let n=0,tries=0;const dots=box.querySelectorAll('.counter i');
+  micGate(box,()=>{setStatus(box,`פרטו ${ex.chord}.`);EX={onChord(c){if(n>=ex.need)return;tries++;
+    $('cbig').innerHTML=`${c.name}<small>ביטחון ${(c.score*100|0)}%</small>`;
+    if(c.name===ex.chord&&c.score>0.7){dots[n++].classList.add('on');setStatus(box,'נקי! עוד '+(ex.need-n),'ok');
+      if(n===ex.need){const st=tries<=ex.need+1?3:tries<=ex.need*2?2:1;finish(box,i,st,`יש לכם ${ex.chord}!`)}}
+    else setStatus(box,c.name===ex.chord?'כמעט — חלק מהמיתרים לא נשמעו נקי. בדקו את האצבעות.':`שמעתי ${c.name}. בדקו שהאצבעות על המיתרים והסריגים הנכונים.`,'no')}}});
+ },
+ changes(ex,box,i){
+  const uniq=[...new Set(ex.seq)];
+  box.querySelector('.area').innerHTML=`<div class="diagrams">${uniq.map(c=>`<figure>${chordSVG(c)}<figcaption>${c}</figcaption></figure>`).join('')}</div>
+   <div class="chips" style="margin-top:14px">${ex.seq.map((c,k)=>`<div class="chip" data-k="${k}" style="font:400 1.3rem var(--f-display)">${c}</div>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><span>שמעתי: <b id="cheard">—</b></span><button class="btn ghost" id="rs">מההתחלה</button></div>`;
+  let k=0,miss=0;const chips=box.querySelectorAll('.chip');
+  const show=()=>{chips.forEach((c,j)=>{c.classList.toggle('cur',j===k);c.classList.toggle('done',j<k)});if(k<ex.seq.length)setStatus(box,`עכשיו: ${ex.seq[k]}`)};
+  $('rs').onclick=()=>{k=0;miss=0;show()};show();
+  micGate(box,()=>{show();EX={onChord(c){if(k>=ex.seq.length)return;$('cheard').textContent=c.name;
+    if(c.name===ex.seq[k]&&c.score>0.68){k++;if(k>=ex.seq.length){chips.forEach(c=>c.classList.add('done'));finish(box,i,miss<=1?3:miss<=4?2:1,'החלפות מצוינות!')}else show()}
+    else{miss++;setStatus(box,`שמעתי ${c.name}, צריך ${ex.seq[k]}`,'no')}}}});
+ },
+ rhythm(ex,box,i){
+  const bd=60/ex.bpm;
+  const lab=['1','&','2','&','3','&','4','&'];
+  box.querySelector('.area').innerHTML=`<div class="grid8">${Array.from({length:ex.bars},(_,b)=>`<div class="bar">${lab.map((l,j)=>{const h=ex.hits.find(x=>x[0]*2===j);return `<div class="slot ${h?'':'rest'}" data-b="${b}" data-j="${j}">${h?h[1]:'·'}<small>${l}</small></div>`}).join('')}</div>`).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn" id="go">▶ התחל</button><button class="btn ghost" id="stp">עצור</button><span id="rinfo"></span></div>`;
+  const slots=[...box.querySelectorAll('.slot')];let run=null;
+  function start(){
+    stopClicks();slots.forEach(s=>s.classList.remove('hit','miss','now'));
+    const t0=A.ctx.currentTime+0.25,beg=t0+4*bd;for(let b=0;b<4+ex.bars*4;b++)click(t0+b*bd,b%4===0);
+    const exp=[];for(let b=0;b<ex.bars;b++)ex.hits.forEach(h=>exp.push({t:beg+(b*4+h[0])*bd,el:box.querySelector(`.slot[data-b="${b}"][data-j="${h[0]*2}"]`),off:null}));
+    const end=beg+ex.bars*4*bd;run={exp,beg,end,ons:[]};setStatus(box,'ספירה: 1, 2, 3, 4…');
+    EX={onFrame(s){if(!run)return;const tt=s.t;
+      if(tt<run.beg)setStatus(box,'ספירה… '+Math.min(4,Math.floor((tt-t0)/bd)+1));else if(tt<run.end)setStatus(box,'נגנו!');
+      const pos=Math.floor((tt-run.beg)/(bd/2));slots.forEach(e=>e.classList.toggle('now',tt>=run.beg&&tt<run.end&&(+e.dataset.b*8+ +e.dataset.j)===pos));
+      if(s.onset&&tt>run.beg-0.3){run.ons.push(tt);let best=null,bd2=0.26;for(const e of run.exp){const d=Math.abs(tt-e.t-0.05);if(e.off==null&&d<bd2){bd2=d;best=e}}if(best){best.off=tt-best.t;best.el.classList.add('hit')}}
+      if(tt>run.end+0.4)evalRun();}};
+  }
+  function evalRun(){const r=run;run=null;EX=null;slots.forEach(e=>e.classList.remove('now'));
+    const offs=r.exp.filter(e=>e.off!=null).map(e=>e.off).sort((a,b)=>a-b);const med=offs.length?offs[offs.length>>1]:0;
+    let good=0;r.exp.forEach(e=>{const ok=e.off!=null&&Math.abs(e.off-med)<0.11;e.el.classList.toggle('hit',ok);e.el.classList.toggle('miss',!ok);if(ok)good++});
+    const pct=good/r.exp.length,extra=Math.max(0,r.ons.length-r.exp.length);
+    $('rinfo').textContent=`${good}/${r.exp.length} בזמן${extra>2?` · ${extra} פריטות מיותרות`:''}`;
+    if(pct>=0.7)finish(box,i,pct>=0.92?3:pct>=0.8?2:1,`קצב יפה! ${Math.round(pct*100)}%`);
+    else setStatus(box,`${Math.round(pct*100)}% בזמן. נסו שוב — ספרו בקול ותנו ליד לזוז כל הזמן.`,'no');}
+  $('stp').onclick=()=>{stopClicks();run=null;EX=null;slots.forEach(e=>e.classList.remove('now'));setStatus(box,'נעצר.')};
+  micGate(box,()=>{setStatus(box,'לחצו "התחל" כשאתם מוכנים, עם האקורד ביד.')});
+  $('go').onclick=async()=>{if(await startMic()){if(A.ctx.state==='suspended')await A.ctx.resume();start()}};
+ },
+ song(ex,box,i){
+  const bd=60/ex.bpm,uniq=[...new Set(ex.seq)];
+  box.querySelector('.area').innerHTML=`<div class="diagrams">${uniq.map(c=>`<figure>${chordSVG(c)}<figcaption>${c}</figcaption></figure>`).join('')}</div>
+   <div class="chart" style="margin-top:14px">${ex.seq.map((c,k)=>`<div class="cbox" data-k="${k}">${c}<small>תיבה ${k+1}</small></div>`).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn" id="go">▶ התחל</button><button class="btn ghost" id="stp">עצור</button><span>שמעתי: <b id="sheard">—</b></span></div>`;
+  const boxes=[...box.querySelectorAll('.cbox')];let run=null;
+  function start(){stopClicks();boxes.forEach(b=>b.classList.remove('ok','no','now'));
+    const t0=A.ctx.currentTime+0.25,beg=t0+4*bd,bars=ex.seq.length;for(let b=0;b<4+bars*4;b++)click(t0+b*bd,b%4===0);
+    run={beg,end:beg+bars*4*bd,votes:ex.seq.map(()=>({})),done:-1};
+    EX={onFrame(s){if(!run)return;const tt=s.t;
+      if(tt<run.beg){setStatus(box,`ספירה… ${Math.min(4,Math.floor((tt-t0)/bd)+1)} · מתחילים ב-${ex.seq[0]}`);return}
+      const bar=Math.floor((tt-run.beg)/(4*bd));
+      while(run.done<bar-1||(bar>=bars&&run.done<bars-1)){run.done++;judge(run.done)}
+      if(bar>=bars){if(tt>run.end+0.3)endRun();return}
+      boxes.forEach((b,k)=>b.classList.toggle('now',k===bar));
+      setStatus(box,`עכשיו ${ex.seq[bar]}${bar+1<bars?' · הבא: '+ex.seq[bar+1]:''}`);
+      $('sheard').textContent=s.live||'—';
+      const inBar=(tt-run.beg)-bar*4*bd;if(s.live&&inBar>0.2*bd){const v=run.votes[bar];v[s.live]=(v[s.live]||0)+1}}};
+    function judge(k){const v=run.votes[k],tot=Object.values(v).reduce((a,b)=>a+b,0),ok=tot>3&&(v[ex.seq[k]]||0)/tot>=0.4;boxes[k].classList.remove('now');boxes[k].classList.add(ok?'ok':'no');boxes[k].dataset.ok=ok?1:0}
+  }
+  function endRun(){run=null;EX=null;const good=boxes.filter(b=>b.dataset.ok==='1').length,n=boxes.length;
+    if(good/n>=0.75)finish(box,i,good===n?3:good>=n-1?2:1,`ניגנתם שיר! ${good}/${n} תיבות`);
+    else setStatus(box,`${good}/${n} תיבות נכונות. נסו שוב — זה בסדר להחמיץ פריטה כדי להספיק להחליף אקורד.`,'no')}
+  $('stp').onclick=()=>{stopClicks();run=null;EX=null;boxes.forEach(b=>b.classList.remove('now'));setStatus(box,'נעצר.')};
+  micGate(box,()=>setStatus(box,'לחצו "התחל". 4 קליקים של ספירה ואז מתחילים.'));
+  $('go').onclick=async()=>{if(await startMic()){if(A.ctx.state==='suspended')await A.ctx.resume();start()}};
+ }
+};
+
+/* ===================== Rendering ===================== */
+function renderToc(){
+  const ol=$('tocList');let html='',lastCh='';if(!LESSONS.length)return;const isSong=course.startsWith('song:');$('tocTitle').textContent=isSong?'🎵 '+getSong(course.slice(5)).name:COURSES[course].name;
+  $('switchBtn').textContent=isSong?'↩ לרשימת השירים':'↩ החלפת קורס';$('switchBtn2').textContent=isSong?'↩ שירים':'↩ קורסים';
+  LESSONS.forEach((l,k)=>{if(l.ch!==lastCh){html+=`<li class="ch">${l.ch}</li>`;lastCh=l.ch}
+    html+=`<li><button class="${k===cur?'cur':''}" data-k="${k}"><span class="num">${k+1}</span><span>${l.title}</span><span class="chk">${progress[l.id]?'★'.repeat(progress[l.id]):''}</span></button></li>`});
+  ol.innerHTML=html;ol.querySelectorAll('button').forEach(b=>b.onclick=()=>go(+b.dataset.k));
+  $('tocSel').innerHTML=LESSONS.map((l,k)=>`<option value="${k}" ${k===cur?'selected':''}>${k+1}. ${l.title}${progress[l.id]?' ✓':''}</option>`).join('');
+  const d=LESSONS.filter(l=>progress[l.id]).length;$('progFill').style.width=(d/LESSONS.length*100)+'%';
+}
+$('tocSel').onchange=e=>go(+e.target.value);
+function go(k){demoStop();txStop();stopClicks();EX=null;pend=null;cur=k;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function home(){demoStop();txStop();stopClicks();EX=null;pend=null;course=null;save();render();window.scrollTo({top:0})}
+function back(){if(course&&course.startsWith('song:'))openPlay();else home()}
+function openPlay(){demoStop();txStop();stopClicks();EX=null;pend=null;setCourse('play');save();render();window.scrollTo({top:0})}
+function openSong(id){demoStop();txStop();stopClicks();EX=null;pend=null;setCourse('song:'+id);save();render();window.scrollTo({top:0})}
+function songStats(sg){try{const L=buildSong(sg);return {n:L.length,d:L.filter(l=>progress[l.id]).length}}catch(e){return {n:0,d:0}}}
+/* ===================== "השמיעו לי שיר" — audio transcription ===================== */
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function makeFFT(n){const lg=Math.log2(n),rev=new Uint32Array(n);for(let i=0;i<n;i++){let r=0;for(let b=0;b<lg;b++)r|=((i>>b)&1)<<(lg-1-b);rev[i]=r}
+  const cs=new Float32Array(n/2),sn=new Float32Array(n/2);for(let i=0;i<n/2;i++){cs[i]=Math.cos(2*Math.PI*i/n);sn[i]=-Math.sin(2*Math.PI*i/n)}
+  const re=new Float32Array(n),im=new Float32Array(n),win=new Float32Array(n);for(let i=0;i<n;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));
+  return (x,off,out)=>{for(let i=0;i<n;i++){re[rev[i]]=(x[off+i]||0)*win[i];im[rev[i]]=0}
+    for(let size=2;size<=n;size<<=1){const h=size>>1,st=n/size;for(let i=0;i<n;i+=size)for(let j=0,k=0;j<h;j++,k+=st){const a=i+j,b=a+h,tr=re[b]*cs[k]-im[b]*sn[k],ti=re[b]*sn[k]+im[b]*cs[k];re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}
+    for(let i=0;i<n/2;i++)out[i]=Math.hypot(re[i],im[i]);return out}}
+const ROOTN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const EASY={C:0,Am:0,F:0,G:0,Dm:1,Em:1,G7:1,A:1,D:1,C7:1,A7:1,Am7:1,E7:2,Bb:2,Gm:2,Bm:3,E:3,Fm:3,Cm:3,D7:1,Em7:1,Dm7:1};
+function transposeChord(name,sh){const m=name.match(CHORD_RE);if(!m)return name;const r=(ROOT[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+sh+120)%12;return ROOTN[r]+(m[3]||'')}
+const chordCost=bars=>bars.reduce((a,c)=>a+(EASY[c]??4),0);
+async function decodeTo11k(ab,maxSec=240){
+  const dec=await new OfflineAudioContext(1,1,44100).decodeAudioData(ab);const dur=Math.min(dec.duration,maxSec),sr=11025;
+  const off=new OfflineAudioContext(1,Math.ceil(dur*sr),sr),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start(0,0,dur);
+  const x=(await off.startRendering()).getChannelData(0);let mx=0;for(let i=0;i<x.length;i++)mx=Math.max(mx,Math.abs(x[i]));if(mx>0)for(let i=0;i<x.length;i++)x[i]/=mx;
+  return {x,sr,dur,full:dec.duration,dec}}
+async function spectro(x,sr,N,H,fmax,prog,p0,p1){const fft=makeFFT(N),mag=new Float32Array(N/2),K=Math.min(N/2,Math.ceil(fmax*N/sr)+2),nF=Math.max(0,Math.floor((x.length-N)/H)),S=new Array(nF);
+  for(let i=0;i<nF;i++){fft(x,i*H,mag);S[i]=mag.slice(0,K);if(i%200===0){prog(p0+Math.round((p1-p0)*i/nF));await tick()}}return {S,K,nF}}
+function median(a,n){const t=a.subarray(0,n);t.sort();return t[n>>1]}
+// harmonic/percussive separation (median filtering): keeps sustained tones, removes drum hits
+async function hpss(S,K,nF,L,F,prog,p0,p1){const Hm=new Array(nF),b1=new Float32Array(2*L+1),b2=new Float32Array(2*F+1),E=new Float32Array(nF);
+  for(let i=0;i<nF;i++){const h=new Float32Array(K);for(let k=0;k<K;k++){let n=0;for(let j=Math.max(0,i-L);j<=Math.min(nF-1,i+L);j++)b1[n++]=S[j][k];h[k]=median(b1,n)}Hm[i]=h;
+    if(i%100===0){prog(p0+Math.round((p1-p0)*.6*i/nF));await tick()}}
+  for(let i=0;i<nF;i++){const s=S[i],h=Hm[i];let e=0;for(let k=0;k<K;k++){let n=0;for(let j=Math.max(0,k-F);j<=Math.min(K-1,k+F);j++)b2[n++]=s[j];const p=median(b2,n),hh=h[k];
+      const v=s[k]*hh*hh/(hh*hh+p*p+1e-12);h[k]=v;e+=v*v}E[i]=e;
+    if(i%100===0){prog(p0+Math.round((p1-p0)*(.6+.4*i/nF)));await tick()}}
+  return {Hm,E}}
+function estTuning(S,K,N,sr){let cx=0,cy=0;const k0=Math.ceil(100*N/sr);
+  for(let i=0;i<S.length;i+=3){const s=S[i];let mx=0;for(let k=0;k<K;k++)if(s[k]>mx)mx=s[k];
+    for(let k=k0;k<K-1;k++){const v=s[k];if(v>mx*.1&&v>s[k-1]&&v>=s[k+1]){const a=s[k-1],c=s[k+1],d=a-2*v+c,kk=k+(d?.5*(a-c)/d:0),m=69+12*Math.log2(kk*sr/N/440),dev=m-Math.round(m);cx+=v*Math.cos(2*Math.PI*dev);cy+=v*Math.sin(2*Math.PI*dev)}}}
+  return Math.atan2(cy,cx)/(2*Math.PI)}
+function viterbi(em,S,pen){const n=em.length,back=[];let sc=new Float32Array(S);
+  for(let i=0;i<n;i++){let best=0;for(let s=1;s<S;s++)if(sc[s]>sc[best])best=s;const ns=new Float32Array(S),bk=new Uint8Array(S);
+    for(let s=0;s<S;s++){const sw=sc[best]-pen;if(sc[s]>=sw){ns[s]=sc[s]+em[i][s];bk[s]=s}else{ns[s]=sw+em[i][s];bk[s]=best}}sc=ns;back.push(bk)}
+  const lab=new Uint8Array(n);if(n){let s=0;for(let k=1;k<S;k++)if(sc[k]>sc[s])s=k;for(let i=n-1;i>=0;i--){lab[i]=s;s=back[i][s]}}return lab}
+async function beatTrack(x,sr,prog,p0,p1){
+  const N2=512,H2=128,f2=makeFFT(N2),m2=new Float32Array(N2/2),prev=new Float32Array(N2/2),n2=Math.max(0,Math.floor((x.length-N2)/H2)),env=new Float32Array(n2);
+  for(let i=0;i<n2;i++){f2(x,i*H2,m2);let fl=0;for(let k=2;k<N2/2;k++){const l=Math.log(1+100*m2[k]),d=l-prev[k];if(d>0)fl+=d;prev[k]=l}env[i]=fl;if(i%2000===0){prog(p0+Math.round((p1-p0)*i/n2));await tick()}}
+  const fps=sr/H2,W=Math.round(fps*.4);let acc=0;const ma=new Float32Array(n2);for(let i=0;i<n2;i++){acc+=env[i];if(i>=W)acc-=env[i-W];ma[i]=acc/Math.min(i+1,W)}
+  for(let i=0;i<n2;i++)env[i]=Math.max(0,env[i]-ma[i]);
+  let bestL=0,bestV=-1;const acf=[];for(let L=Math.floor(60*fps/185);L<=Math.ceil(60*fps/62);L++){let v=0;for(let i=0;i+L<n2;i++)v+=env[i]*env[i+L];const bpm=60*fps/L,w=Math.exp(-.5*Math.pow(Math.log2(bpm/110)/.8,2));acf[L]=v;if(v*w>bestV){bestV=v*w;bestL=L}}
+  let P=bestL;if(acf[bestL-1]!=null&&acf[bestL+1]!=null){const a=acf[bestL-1],b=acf[bestL],c=acf[bestL+1],d=a-2*b+c;if(d)P=bestL+.5*(a-c)/d}
+  if(!(P>0))P=fps*60/90;
+  let ph=0,phV=-1;for(let o=0;o<P;o++){let v=0;for(let t=o;t<n2;t+=P)v+=env[Math.round(t)]||0;if(v>phV){phV=v;ph=o}}
+  const beats=[];for(let t=ph;t<n2;t+=P)beats.push((t*H2+N2/2)/sr);return {beats,bpm:Math.round(60*fps/P)}}
+async function analyzeChords(x,sr,prog){
+  const N=4096,H=512,{S,K,nF}=await spectro(x,sr,N,H,2100,prog,0,20);
+  const {Hm,E}=await hpss(S,K,nF,8,8,prog,20,60);
+  const tune=estTuning(Hm,K,N,sr);
+  const pcOf=new Int8Array(K).fill(-1),bassB=new Uint8Array(K);
+  for(let k=1;k<K;k++){const f=k*sr/N;if(f<60||f>2100)continue;const m=69+12*Math.log2(f/440)-tune;pcOf[k]=((Math.round(m)%12)+12)%12;bassB[k]=f<250?1:0}
+  const C=[],B=[];for(let i=0;i<nF;i++){const s=Hm[i],c=new Float32Array(12),b=new Float32Array(12);for(let k=1;k<K;k++){const p=pcOf[k];if(p<0)continue;const v=s[k]*s[k];c[p]+=v;if(bassB[k])b[p]+=v}C.push(c);B.push(b)}
+  const {beats,bpm}=await beatTrack(x,sr,prog,60,85);
+  const eS=[...E].sort((a,b)=>a-b),eMed=eS[eS.length>>1]||0,fr=t=>Math.max(0,Math.min(nF-1,Math.round((t*sr-N/2)/H)));
+  // beat-synchronous chroma → chord per beat (Viterbi)
+  const names=[...ROOTN,...ROOTN.map(r=>r+'m')],St=25,em=[];
+  for(let i=0;i+1<beats.length;i++){const a=fr(beats[i]),z=Math.max(a+1,fr(beats[i+1])),c=new Float32Array(12),b=new Float32Array(12);let e=0;
+    for(let j=a;j<z;j++){for(let p=0;p<12;p++){c[p]+=C[j][p];b[p]+=B[j][p]}e+=E[j]}e/=(z-a);
+    const cm=Math.max(...c)||1;for(let p=0;p<12;p++)c[p]=Math.log(1+20*c[p]/cm);const n=Math.hypot(...c)||1,bm=Math.max(...b)||1,row=new Float32Array(St);
+    for(let r=0;r<12;r++){const p5=c[(r+7)%12],root=c[r],bb=.25*b[r]/bm;row[r]=(root+c[(r+4)%12]+p5)/n/1.732+bb-.15*c[(r+3)%12]/n;row[12+r]=(root+c[(r+3)%12]+p5)/n/1.732+bb-.15*c[(r+4)%12]/n}
+    row[24]=e<eMed*.03?3:.45;em.push(row)}
+  const bl=Array.from(viterbi(em,St,.12));prog(95);await tick();
+  let dPh=0,dV=-1;for(let d=0;d<4;d++){let v=0;for(let i=d;i<bl.length;i+=4)if(i>0&&bl[i]!==bl[i-1])v++;for(let i=0;i<bl.length;i++)if(i%4!==d&&i>0&&bl[i]!==bl[i-1])v-=.5;if(v>dV){dV=v;dPh=d}}
+  let bars=[];for(let i=dPh;i+4<=bl.length;i+=4){const cnt=new Map();for(let j=i;j<i+4;j++)cnt.set(bl[j],(cnt.get(bl[j])||0)+(j===i?1.5:1));let bs=24,bv=-1;cnt.forEach((v,k)=>{if(v>bv){bv=v;bs=k}});bars.push({s:bs,t:beats[i]})}
+  while(bars.length&&bars[0].s===24)bars.shift();while(bars.length&&bars[bars.length-1].s===24)bars.pop();
+  bars=bars.map((b,i,a)=>{if(b.s!==24)return {c:names[b.s],t:b.t};for(let j=i-1;j>=0;j--)if(a[j].s!==24)return {c:names[a[j].s],t:b.t};return null}).filter(Boolean);
+  prog(100);return {bars:bars.map(b=>b.c),barT:bars.map(b=>b.t),beat:beats.length>1?beats[1]-beats[0]:60/bpm,bpm:Math.max(50,Math.min(160,bpm)),tune};
+}
+async function analyzeMelody(x,sr,prog){
+  const N=4096,H=512,{S,K,nF}=await spectro(x,sr,N,H,2600,prog,0,15);
+  const {Hm,E}=await hpss(S,K,nF,3,12,prog,15,60);
+  const tune=estTuning(Hm,K,N,sr),bw=sr/N;
+  // predominant-pitch salience: weighted sum of harmonics, candidates every 0.2 semitone (C3..C6)
+  const cand=[];for(let m=48;m<=84.001;m+=.2){const f=440*Math.pow(2,(m+tune-69)/12),hb=[];for(let h=1;h<=6&&f*h<2550;h++)hb.push(Math.round(f*h/bw));cand.push({m,hb})}
+  const CS=[],fmax=[];
+  for(let i=0;i<nF;i++){const s=Hm[i],sal=new Float32Array(cand.length);
+    for(let c=0;c<cand.length;c++){const hb=cand[c].hb;let v=0,w=1,mxh=0,f0=0;for(let h=0;h<hb.length;h++){const b=hb[h],a=Math.max(s[b-1]||0,s[b],s[b+1]||0);v+=w*a;w*=.8;if(a>mxh)mxh=a;if(h===0)f0=a}
+      const b1=hb[0],h3=hb[2];const a3=h3?Math.max(s[h3-1]||0,s[h3],s[h3+1]||0):mxh;
+      sal[c]=v*Math.min(1,f0/(.3*mxh+1e-9))*(.4+.6*Math.min(1,a3/(.15*mxh+1e-9)))}
+    const pk=[];for(let c=1;c<cand.length-1;c++)if(sal[c]>sal[c-1]&&sal[c]>=sal[c+1])pk.push([sal[c],cand[c].m]);pk.sort((a,b)=>b[0]-a[0]);CS.push(pk.slice(0,4));fmax.push(pk.length?pk[0][0]:0);
+    if(i%200===0){prog(60+Math.round(25*i/nF));await tick()}}
+  const fs=[...fmax].sort((a,b)=>a-b),p90=fs[Math.floor(fs.length*.9)]||1;
+  // Viterbi over candidate pitches: prefer smooth melodic lines, unvoiced when weak
+  const UV=.55;let prevS=[{m:null,sc:0,bk:-1}];const hist=[];
+  for(let i=0;i<nF;i++){const pk=CS[i],dom=pk.length>1?Math.min(1,(pk[0][0]/(pk[1][0]+1e-9)-1)/.6):1,st=[{m:null,e:UV},...pk.map(([v,m],q)=>({m,e:Math.min(1.5,v/p90)*(q?.75:.55+.45*dom)}))],row=[];
+    for(const s of st){let best=-1e9,bk=0;prevS.forEach((p,j)=>{let t=0;if(p.m==null&&s.m==null)t=0;else if(p.m==null||s.m==null)t=-.15;else t=-Math.min(.6,.05*Math.abs(p.m-s.m));if(p.sc+t>best){best=p.sc+t;bk=j}});row.push({m:s.m,e:s.e,sc:best+s.e,bk})}
+    hist.push(row);prevS=row}
+  const P=new Float32Array(nF).fill(NaN),V=new Float32Array(nF);if(nF){let j=0;prevS.forEach((s,k)=>{if(s.sc>prevS[j].sc)j=k});for(let i=nF-1;i>=0;i--){const s=hist[i][j];if(s.m!=null){P[i]=s.m+tune;V[i]=s.e}j=s.bk}}
+  const R=E.map(Math.sqrt),M=new Float32Array(nF).fill(NaN);for(let i=0;i<nF;i++){if(isNaN(P[i]))continue;const w=[];for(let j=i-1;j<=i+1;j++)if(j>=0&&j<nF&&!isNaN(P[j]))w.push(P[j]);w.sort((a,b)=>a-b);M[i]=w[w.length>>1]}
+  const rs=[...R].sort((a,b)=>a-b),r90=rs[Math.floor(rs.length*.9)]||0,notes=[],fps=sr/H;let cur=null;
+  const close=()=>{if(cur&&cur.n>=3)notes.push({m:Math.round(cur.sum/cur.n-tune),t:cur.s/fps,e:(cur.s+cur.n)/fps});cur=null};
+  for(let i=0;i<nF;i++){const m=M[i];if(isNaN(m)){close();continue}const attack=i>1&&((R[i]>R[i-2]*1.6&&R[i]>r90*.25)||(V[i]>V[i-2]*1.6&&V[i-1]<V[i]));
+    if(cur&&Math.abs(m-cur.sum/cur.n)<.6&&!attack){cur.sum+=m;cur.n++}else{close();cur={s:i,n:1,sum:m}}}
+  close();
+  // fix octave jumps: a note far from both neighbours that fits better an octave away
+  for(let i=0;i<notes.length;i++){const a=notes[i-1],b=notes[i+1];if(!a&&!b)continue;const ref=a&&b?(a.m+b.m)/2:(a||b).m;
+    for(const k of [12,-12])if(Math.abs(notes[i].m-ref)>=9&&Math.abs(notes[i].m+k-ref)<Math.abs(notes[i].m-ref))notes[i].m+=k}
+  prog(100);return {notes};
+}
+function melodyText(notes,shift){
+  const out=[];let line=[],prevE=null;
+  for(const nt of notes){let m=nt.m+shift;while(m<60)m+=12;while(m>81)m-=12;
+    if(line.length&&(nt.t-prevE>.35||line.length>=10)){out.push(line.join(' '));line=[]}
+    line.push(NOTE_EN[m%12].replace('A#','Bb').replace('D#','Eb')+(m>=72?'5':''));prevE=nt.e}
+  if(line.length)out.push(line.join(' '));return out.join('\n')}
+function melodyFitShift(notes){let best=0,bv=-1;for(let k=-36;k<=36;k+=12){let v=0;notes.forEach(n=>{const m=n.m+k;if(m>=60&&m<=79)v+=m<=76?1.1:1});if(v>bv){bv=v;best=k}}return best}
+function easyShift(bars){let best=0,bv=1e9;for(let s=-5;s<=6;s++){const c=chordCost(bars.map(b=>transposeChord(b,s)))+Math.abs(s)*.3;if(c<bv){bv=c;best=s}}return best}
+const tx={mode:'chords',rec:null,status:'',res:null,shift:0,name:'',busy:false};
+function txText(){if(!tx.res)return'';if(tx.res.mode==='chords'){const b=tx.res.bars.map(c=>transposeChord(c,tx.shift)),L=[];for(let i=0;i<b.length;i+=4)L.push(b.slice(i,i+4).join(' '));return L.join('\n')}return melodyText(tx.res.notes,tx.shift)}
+function txSet(msg){tx.status=msg;const e=$('txStatus');if(e)e.textContent=msg}
+async function txRun(ab,name){
+  if(tx.busy)return;txStop();tx.busy=true;tx.res=null;tx.name=name||'';renderTxResult();
+  try{txSet('מפענח את השמע…');const {x,sr,dur,full,dec}=await decodeTo11k(ab);tx.audio=dec;tx.adur=dur;
+    if(dur<4)throw new Error('short');
+    const mode=tx.mode,pr=p=>txSet(`מנתח… ${p}%`);
+    if(mode==='chords'){const r=await analyzeChords(x,sr,pr);if(!r.bars.length)throw new Error('none');tx.res={mode,...r};tx.shift=easyShift(r.bars)}
+    else{const r=await analyzeMelody(x,sr,pr);if(r.notes.length<4)throw new Error('none');tx.res={mode,...r};tx.shift=melodyFitShift(r.notes)}
+    txSet(full>dur?`נותחו ${Math.round(dur/60)} הדקות הראשונות.`:'מוכן.');
+  }catch(e){txSet(e.message==='short'?'ההקלטה קצרה מדי — צריך לפחות כמה שניות.':e.message==='none'?(tx.mode==='chords'?'לא הצלחתי לזהות אקורדים. נסו להשמיע חזק יותר או קובץ שמע.':'לא הצלחתי לזהות מנגינה. במצב מנגינה הכי טוב לשיר, לזמזם או לנגן תו-תו.'):'לא הצלחתי לקרוא את השמע. נסו קובץ MP3 / WAV / M4A.')}
+  tx.busy=false;renderTxResult()}
+/* ---- playback: hear the transcription, alone or on top of the original song ---- */
+const PB={ctx:null,nodes:[],raf:0,t0:0,times:[]};
+function pluck(ctx,dest,midi,t,dur,vol){const f=440*Math.pow(2,(midi-69)/12),o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain(),lp=ctx.createBiquadFilter();
+  o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.25;lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6);
+  const len=Math.max(.25,Math.min(1.6,dur+.25));g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.min(.15,len*.4));g.gain.exponentialRampToValueAtTime(.0008,t+len);
+  o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(dest);o.start(t);o2.start(t);o.stop(t+len+.05);o2.stop(t+len+.05);PB.nodes.push(o,o2)}
+function voicing(name){ensureChord(name);const c=CHORDS[name];if(c&&c.frets)return ['G','C','E','A'].map((s,i)=>OPEN[s]+c.frets[i]);return c?c.tones.map(p=>60+p):[]}
+function txStop(){PB.nodes.splice(0).forEach(n=>{try{n.stop()}catch(e){}});cancelAnimationFrame(PB.raf);PB.raf=0;
+  document.querySelectorAll('.txprev span.now').forEach(e=>e.classList.remove('now'));const b=$('pbState');if(b)b.textContent=''}
+async function txPlay(withSong){
+  txStop();if(!tx.res)return;
+  const ctx=PB.ctx||(PB.ctx=A.ctx||new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')await ctx.resume();
+  const isC=tx.res.mode==='chords',master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);
+  const times=isC?tx.res.barT.slice():tx.res.notes.map(n=>n.t);
+  const off=withSong?0:Math.max(0,(times[0]||0)-.3),t0=ctx.currentTime+.15;
+  if(withSong&&tx.audio){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=tx.audio;g.gain.value=+($('pbVol')?.value??70)/100;src.connect(g).connect(ctx.destination);src.start(t0,0,tx.adur);PB.nodes.push(src)}
+  const synth=ctx.createGain();synth.gain.value=withSong?1.4:1;synth.connect(master);
+  if(isC){tx.res.bars.forEach((c,i)=>{const name=withSong?c:transposeChord(c,tx.shift),v=voicing(name),bt=tx.res.barT[i]-off,next=i+1<tx.res.barT.length?tx.res.barT[i+1]-off:bt+4*tx.res.beat;
+      for(let b=0;b<4;b++){const st=bt+b*tx.res.beat;if(st>=next-.02)break;v.forEach((m,k)=>pluck(ctx,synth,m,t0+st+k*.012,tx.res.beat*.9,b?.07:.1))}})}
+  else{tx.res.notes.forEach(n=>{let m=n.m;if(!withSong){m+=tx.shift;while(m<60)m+=12;while(m>81)m-=12}else{while(m<55)m+=12}pluck(ctx,synth,m,t0+n.t-off,n.e-n.t,.22)})}
+  const end=(withSong&&tx.audio?tx.adur:((times[times.length-1]||0)-off+(isC?4*tx.res.beat:1)))+.3;
+  const chips=[...document.querySelectorAll('.txprev span')],box=document.querySelector('.txprev');let last=-1;
+  const st=$('pbState');
+  const step=()=>{const el=ctx.currentTime-t0;if(el>end){txStop();return}let i=-1;for(let k=0;k<times.length;k++){if(times[k]-off<=el)i=k;else break}
+    if(i!==last){if(chips[last])chips[last].classList.remove('now');if(chips[i]){chips[i].classList.add('now');const r=chips[i].offsetTop-box.offsetTop;if(r<box.scrollTop||r>box.scrollTop+box.clientHeight-30)box.scrollTop=r-40}last=i}
+    if(st){const s=Math.max(0,Math.floor(el+off));st.textContent=`${withSong?'🎧':'🔊'} ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+    PB.raf=requestAnimationFrame(step)};
+  PB.raf=requestAnimationFrame(step);
+}
+/* ---- "השמע איך זה נשמע" in every exercise ---- */
+const DEMO={on:false,until:0,raf:0,nodes:[],els:[]};
+const demoMuted=()=>performance.now()<DEMO.until;
+function demoStop(){DEMO.on=false;DEMO.nodes.splice(0).forEach(n=>{try{n.stop()}catch(e){}});cancelAnimationFrame(DEMO.raf);DEMO.els.forEach(e=>e&&e.classList.remove('demo'));DEMO.els=[];
+  DEMO.until=Math.min(DEMO.until,performance.now()+600);const b=$('demoBtn');if(b)b.textContent='🔊 השמע איך זה נשמע';const h=$('demoHint');if(h)h.textContent=''}
+async function demoPlay(l,box){
+  demoStop();txStop();stopClicks();
+  const ctx=PB.ctx||(PB.ctx=A.ctx||new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')await ctx.resume();
+  const ex=l.ex,ev=[],q=sel=>[...box.querySelectorAll(sel)];
+  const strum=(t,v,{up=false,vol=.09,d=.8,el=null}={})=>{(up?v.slice().reverse():v).forEach((m,k)=>ev.push({t:t+k*.014,m,d,vol:up?vol*.7:vol,el:k?null:el}))};
+  const OPENV=['G','C','E','A'].map(s=>OPEN[s]);let hint='';
+  switch(ex.type){
+    case 'listen':strum(0,OPENV);strum(1,OPENV);strum(2,OPENV);hint='ככה נשמעים ארבעת המיתרים הפתוחים יחד.';break;
+    case 'tune':{const els=q('.str');['G','C','E','A'].forEach((st,i)=>ev.push({t:i*1.7,m:OPEN[st],d:1.5,vol:.22,el:els[i]}));hint='צליל הייחוס של כל מיתר — G, C, E, A. כוונו עד שהמיתר נשמע אותו דבר.';break}
+    case 'notes':{const ch=q('.chip');ex.notes.forEach((n,i)=>ev.push({t:i*.55,m:midiAt(n.s,n.f),d:.5,vol:.22,el:ch[i]}));hint='כל תו בתורו, בקצב אחיד.';break}
+    case 'chord':{const v=voicing(ex.chord);for(let i=0;i<4;i++)strum(i*.85,v);v.forEach((m,k)=>ev.push({t:3.6+k*.5,m,d:.6,vol:.2}));hint=`4 פריטות של ${ex.chord}, ואחר כך כל מיתר לבד — בדקו שכל מיתר אצלכם נשמע נקי.`;break}
+    case 'changes':{const ch=q('.chip');ex.seq.forEach((c,i)=>{strum(i*1.4,voicing(c),{el:ch[i]});strum(i*1.4+.7,voicing(c),{vol:.07})});hint='כל אקורד פעמיים, ואז המעבר לבא.';break}
+    case 'song':{const bd=60/ex.bpm,bx=q('.cbox');ex.seq.forEach((c,i)=>{for(let b=0;b<4;b++)strum((i*4+b)*bd,voicing(c),{el:b?null:bx[i],vol:b?.07:.1,d:bd*.95})});hint=`השיר כולו, ${ex.bpm} פעמות לדקה, פריטה למטה על כל פעמה.`;break}
+    case 'rhythm':{const bd=60/ex.bpm,v=voicing('C');for(let bar=0;bar<2;bar++){for(let b=0;b<4;b++)ev.push({t:(bar*4+b)*bd,m:b?96:100,d:.03,vol:.04,click:1});
+        ex.hits.forEach(([pos,dir])=>strum((bar*4+pos)*bd,v,{up:dir==='↑',el:box.querySelector(`.slot[data-b="${bar}"][data-j="${pos*2}"]`),d:bd*.45}))}
+      hint='שתי תיבות של המקצב עם מטרונום. ↑ שקטה יותר — כך זה אמור להישמע.';break}
+  }
+  if(!ev.length)return;
+  const t0=ctx.currentTime+.12,out=ctx.createGain();out.connect(ctx.destination);const save=PB.nodes;PB.nodes=DEMO.nodes;
+  ev.forEach(e=>pluck(ctx,out,e.m,t0+e.t,e.d,e.vol));PB.nodes=save;
+  const end=Math.max(...ev.map(e=>e.t+e.d))+.3;DEMO.on=true;DEMO.until=performance.now()+(end+.8)*1000;
+  $('demoBtn').textContent='⏹ עצור';$('demoHint').textContent=hint;
+  const marks=ev.filter(e=>e.el).sort((a,b)=>a.t-b.t);let last=null;
+  const step=()=>{if(!DEMO.on)return;const el=ctx.currentTime-t0;if(el>end){demoStop();return}
+    let m=null;for(const e of marks){if(e.t<=el)m=e;else break}
+    if(m&&m.el!==last){if(last)last.classList.remove('demo');m.el.classList.add('demo');DEMO.els.push(m.el);last=m.el}
+    DEMO.raf=requestAnimationFrame(step)};
+  DEMO.raf=requestAnimationFrame(step);
+}
+function renderTxResult(){txStop();const el=$('txResult');if(!el)return;if(!tx.res){el.innerHTML='';return}
+  const t=txText(),isC=tx.res.mode==='chords',items=isC?t.split('\n').map(l=>l.split(' ')):t.split('\n').map(l=>l.split(' '));
+  el.innerHTML=`<div class="txsum">${isC?`זיהיתי ${tx.res.bars.length} תיבות · קצב משוער ${tx.res.bpm} BPM`:`זיהיתי ${tx.res.notes.length} תווים`} · טרנספוזיציה ${tx.shift>0?'+':''}${tx.shift}</div>
+   <div class="row pbrow"><button class="btn sm2" id="pbAlone">🔊 השמע מה שזוהה</button><button class="btn sm2" id="pbSong" ${tx.audio?'':'disabled'}>🎧 השמע יחד עם השיר</button><button class="btn ghost sm" id="pbStop">⏹ עצור</button>
+     <label class="pbvol">עוצמת השיר <input type="range" id="pbVol" min="0" max="100" value="${tx.vol??60}"></label><span id="pbState" class="txst"></span></div>
+   <div class="txprev" dir="ltr">${items.map(l=>`<div class="txline">${l.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`).join('')}</div>
+   <div class="row"><button class="btn ghost sm" data-sh="-1">−½ טון</button><button class="btn ghost sm" data-sh="1">+½ טון</button>
+    ${isC?'<button class="btn ghost sm" data-sh="easy">⚡ לטון הקל ביותר</button>':'<button class="btn ghost sm" data-sh="-12">אוקטבה ↓</button><button class="btn ghost sm" data-sh="12">אוקטבה ↑</button>'}
+    <button class="btn" id="txUse">העבר לטופס ולמד ←</button></div>
+   <p class="hint">הזיהוי אוטומטי ולא מושלם: ${isC?'אקורדים מורכבים מזוהים כמז׳ור או מינור, ולפעמים התיבות זזות.':'בקטעים בלי שירה (פתיחה, סולו) עלולים להופיע תווים של הכלים — מחקו אותם בטופס.'} אחרי ההעברה אפשר לתקן בטופס.</p>`;
+  $('pbAlone').onclick=()=>txPlay(false);$('pbSong').onclick=()=>txPlay(true);$('pbStop').onclick=txStop;$('pbVol').oninput=e=>{tx.vol=+e.target.value};
+  el.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const v=b.dataset.sh;tx.shift=v==='easy'?easyShift(tx.res.bars):tx.shift+(+v);renderTxResult()});
+  $('txUse').onclick=()=>{draft={name:tx.name||'שיר שהשמעתי',type:isC?'chords':'notes',text:txText(),bpm:isC?tx.res.bpm:70};editId=null;renderPlay();$('addSong').scrollIntoView({behavior:'smooth'})};
+}
+async function txToggleRec(){
+  if(tx.rec){tx.rec.stop();return}
+  if(tx.busy)return;if(!await startMic())return;if(!window.MediaRecorder){txSet('הדפדפן לא תומך בהקלטה. השתמשו בקובץ שמע.');return}
+  const chunks=[],rec=new MediaRecorder(A.stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const t0=Date.now(),iv=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);txSet(`🔴 מקליט ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} — השמיעו את השיר ולחצו "סיום" (עד 3 דקות)`);if(s>=180)rec.stop()},500);
+  rec.onstop=async()=>{clearInterval(iv);tx.rec=null;const b=$('txRec');if(b)b.textContent='🎙 הקלטה מהמיקרופון';await txRun(await new Blob(chunks).arrayBuffer(),'')};
+  tx.rec=rec;rec.start(250);const b=$('txRec');if(b)b.textContent='⏹ סיום הקלטה';txSet('🔴 מקליט…');
+}
+
+const PAD_CHORDS=[['C','D','E','F','G','A','B','Bb'],['Cm','Dm','Em','Fm','Gm','Am','Bm','C#m'],['C7','D7','E7','F7','G7','A7','B7','F#m'],['Cmaj7','Dm7','Em7','Fmaj7','Am7','Gsus4','Dsus4','Eb']];
+let playQ='',findArtist='',draft={name:'',type:'chords',text:'',bpm:70},editId=null,delArm=null;
+function renderPlay(){
+  $('wrap').classList.add('home');
+  const norm=t=>t.toLowerCase().replace(/[׳'"!.,\-—]/g,' ').replace(/\s+/g,' ').trim();
+  const q=norm(playQ),list=[...mySongs.map(x=>({...x,mine:true})),...LIB].filter(x=>!q||norm(x.name+' '+(x.alt||'')).includes(q));
+  const row=x=>{const st=songStats(x),done=st.n&&st.d===st.n;return `<li class="song"><button class="sbtn" data-id="${esc(x.id)}">
+      <span class="sname">${esc(x.name)}</span><span class="stype ${x.type}">${x.type==='notes'?'♪ תווים':'♫ אקורדים'}</span>${x.mine?'<span class="stype mine">שלי</span>':''}
+      <span class="sprog">${done?'★ ניגנתם':st.d?`${st.d}/${st.n} שלבים`:''}</span></button>
+      ${x.mine?`<button class="mini" data-edit="${esc(x.id)}" title="עריכה">✎</button><button class="mini" data-del="${esc(x.id)}" title="מחיקה">${delArm===x.id?'בטוח? מחק':'🗑'}</button>`:''}</li>`};
+  const P=parseSong(draft.type,draft.text),cnt=draft.type==='notes'?P.items.flat().length:P.items.length;
+  $('page').innerHTML=`<div class="eyebrow">מתחילים לנגן</div><h2>איזה שיר מנגנים היום?</h2>
+   <div class="body"><p>כתבו שם של שיר. כל שיר נלמד בשלבים: קודם מכירים את התווים או האקורדים שלו, אחר כך שורה אחרי שורה, ובסוף מנגנים את כל השיר — והאפליקציה מקשיבה ומאשרת.</p></div>
+   <div class="search"><input id="q" type="search" placeholder="חיפוש שיר… למשל: יום הולדת שמח" value="${esc(playQ)}" autocomplete="off"></div>
+   <ul class="songs">${list.map(row).join('')||''}</ul>
+   ${q&&!list.length?`<div class="tip">"${esc(playQ)}" עוד לא בספרייה. הוסיפו אותו למטה — זה לוקח דקה.</div>`:''}
+   ${editId?'':`<section class="ex listensong"><h3>🎧 השמיעו לי שיר</h3>
+    <p class="hint">בחרו קובץ שמע של השיר (הכי מדויק) או השמיעו אותו ליד המחשב. האפליקציה מפרידה את התופים משאר הכלים, ומזהה את האקורדים או את המנגינה של הזמר — גם בשיר מלא עם תופים ובס.</p>
+    <div class="seg" role="group" aria-label="מה לזהות"><button class="${tx.mode==='chords'?'on':''}" data-m="chords">♫ אקורדים</button><button class="${tx.mode==='melody'?'on':''}" data-m="melody">♪ מנגינה (הקו של הזמר)</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="txRec">${tx.rec?'⏹ סיום הקלטה':'🎙 הקלטה מהמיקרופון'}</button><label class="btn ghost" for="txFile" tabindex="0">📁 בחירת קובץ שמע</label><input type="file" id="txFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden><span id="txStatus" class="txst">${esc(tx.status)}</span></div>
+    <div id="txResult"></div></section>`}
+   ${editId?'':`<section class="ex findsong"><h3>🔎 לא מצאתם? חפשו כל שיר</h3>
+    <p class="hint">כתבו שם שיר וזמר או להקה, ולחצו על אחד האתרים. דף האקורדים ייפתח בדפדפן. <b>הכי פשוט: מסתכלים על הדף ומקישים את האקורדים בלוח למטה</b> — לחיצה על אקורד מוסיפה אותו. (באתרים שמאפשרים העתקה אפשר גם לסמן הכל ב-Ctrl+A ולהדביק. Tab4U חוסם העתקה.)</p>
+    <div class="row"><input id="fSong" placeholder="שם השיר" value="${esc(draft.name||playQ)}"><input id="fArtist" placeholder="זמר / להקה" value="${esc(findArtist)}"></div>
+    <div class="row links" id="fLinks"></div></section>`}
+   <section class="ex addsong" id="addSong"><h3>${editId?'עריכת שיר':'📋 הדביקו את השיר כאן'}</h3>
+    <p class="hint">אקורדים: מדביקים את כל הדף, כל אקורד = תיבה. תווים: <code>C D E</code> או <code>דו רה מי</code>, עם <code>#</code>/<code>b</code> ו-<code>C5</code> לתו גבוה; כל שורה = שורה בשיר.</p>
+    <div class="row"><input id="dName" placeholder="שם השיר" value="${esc(draft.name||(!list.length?playQ:''))}">
+      <div class="seg" role="group" aria-label="סוג"><button class="${draft.type==='notes'?'on':''}" data-t="notes">♪ תווים</button><button class="${draft.type==='chords'?'on':''}" data-t="chords">♫ אקורדים</button></div>
+      ${draft.type==='chords'?`<label class="bpm">קצב <input id="dBpm" type="number" min="40" max="160" value="${draft.bpm||70}"> BPM</label>`:''}</div>
+    <textarea id="dText" rows="6" dir="ltr" placeholder="${draft.type==='notes'?'E D C D E E E\nD D D E G G':'C G Am F\nC G F C'}">${esc(draft.text)}</textarea>
+    <div class="pad" aria-label="לוח הקשה">${draft.type==='chords'
+      ?PAD_CHORDS.map(r=>`<div class="padrow">${r.map(c=>`<button data-ins="${c}">${c}</button>`).join('')}</div>`).join('')
+      :`<div class="padrow">${['C','D','E','F','G','A','B','C5'].map(n=>`<button data-ins="${n}">${n}<small>${NOTE_HE[ROOT[n[0]]]}${n==='C5'?' גבוה':''}</small></button>`).join('')}</div>
+        <div class="padrow">${['C#','D#','F#','G#','Bb'].map(n=>`<button data-ins="${n}">${n}</button>`).join('')}</div>`}
+      <div class="padrow tools"><button data-act="nl">⏎ שורה חדשה</button><button data-act="rep">⧉ חזור על השורה</button><button data-act="del">⌫ מחק אחרון</button><button data-act="clr">נקה הכל</button></div></div>
+    <div class="row"><span id="dInfo" class="${P.bad.length?'warnt':''}">${cnt?`זיהיתי ${cnt} ${draft.type==='notes'?'תווים ב-'+P.items.length+' שורות':'תיבות: '+esc([...new Set(P.items)].join(' '))}`:'עוד לא זיהיתי תווים'}${P.bad.length?` · לא הבנתי: ${esc(P.bad.slice(0,6).join(' '))}`:''}</span>
+      <button class="btn" id="dSave" ${cnt?'':'disabled'}>${editId?'שמור שינויים':'שמור והתחל ללמוד ←'}</button>${editId?'<button class="btn ghost" id="dCancel">ביטול</button>':''}</div>
+   </section>`;
+  const links=()=>{const el=$('fLinks');if(!el)return;const t=$('fSong').value.trim(),a=$('fArtist').value.trim(),q=[t,a].filter(Boolean).join(' '),e=encodeURIComponent;
+    el.innerHTML=q?`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${e(q+' אקורדים site:tab4u.com')}">Tab4U (שירים בעברית)</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${e(q)}">Ultimate Guitar</a>
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/search?q=${e(q+' ukulele chords')}">חיפוש בגוגל</a>`:'<span class="hint">כתבו שם של שיר כדי לחפש.</span>';
+    if(!editId){draft.name=a?`${t} — ${a}`:t;const dn=$('dName');if(dn&&t)dn.value=draft.name}};
+  if($('txRec')){$('txRec').onclick=txToggleRec;
+    $('page').querySelectorAll('.listensong .seg button').forEach(b=>b.onclick=()=>{if(tx.rec||tx.busy)return;tx.mode=b.dataset.m;$('page').querySelectorAll('.listensong .seg button').forEach(x=>x.classList.toggle('on',x===b))});
+    $('txFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)txRun(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''))};renderTxResult()}
+  if($('fSong')){$('fSong').oninput=links;$('fArtist').oninput=()=>{findArtist=$('fArtist').value;links()};links()}
+  const qi=$('q');qi.oninput=()=>{playQ=qi.value;const at=qi.selectionStart;renderPlay();const n=$('q');n.focus();n.setSelectionRange(at,at)};
+  $('page').querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>openSong(b.dataset.id));
+  $('page').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const x=mySongs.find(y=>y.id===b.dataset.edit);editId=x.id;draft={name:x.name,type:x.type,text:x.text,bpm:x.bpm||70};renderPlay();$('addSong').scrollIntoView({behavior:'smooth'})});
+  $('page').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;if(delArm!==id){delArm=id;renderPlay();return}
+    mySongs=mySongs.filter(y=>y.id!==id);delArm=null;save();renderPlay()});
+  const upd=()=>{draft.name=$('dName').value;draft.text=$('dText').value;if($('dBpm'))draft.bpm=+$('dBpm').value||70};
+  $('dName').oninput=upd;if($('dBpm'))$('dBpm').oninput=upd;
+  $('page').querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{const ta=$('dText');let v=ta.value;
+    if(b.dataset.ins)v=v+(v&&!/[\s]$/.test(v)?' ':'')+b.dataset.ins;
+    else if(b.dataset.act==='nl')v=v.replace(/[ ]+$/,'')+'\n';
+    else if(b.dataset.act==='del')v=v.replace(/\s+$/,'').replace(/\S+$/,'').replace(/[ ]+$/,'');
+    else if(b.dataset.act==='rep'){const ls=v.replace(/\s+$/,'').split('\n'),last=ls[ls.length-1];if(last)v=ls.join('\n')+'\n'+last+' '}
+    else if(b.dataset.act==='clr')v='';
+    ta.value=v;ta.scrollTop=ta.scrollHeight;ta.dispatchEvent(new Event('input'))});
+  $('dText').oninput=()=>{upd();const P=parseSong(draft.type,draft.text),c=draft.type==='notes'?P.items.flat().length:P.items.length;
+    $('dInfo').textContent=(c?`זיהיתי ${c} ${draft.type==='notes'?'תווים ב-'+P.items.length+' שורות':'תיבות: '+[...new Set(P.items)].join(' ')}`:'עוד לא זיהיתי תווים')+(P.bad.length?` · לא הבנתי: ${P.bad.slice(0,6).join(' ')}`:'');
+    $('dInfo').className=P.bad.length?'warnt':'';$('dSave').disabled=!c};
+  $('page').querySelectorAll('.addsong .seg button').forEach(b=>b.onclick=()=>{upd();draft.type=b.dataset.t;renderPlay();$('dText').focus()});
+  if($('dCancel'))$('dCancel').onclick=()=>{editId=null;draft={name:'',type:'chords',text:'',bpm:70};renderPlay()};
+  $('dSave').onclick=()=>{upd();const name=draft.name.trim()||'השיר שלי';
+    if(editId){const x=mySongs.find(y=>y.id===editId);Object.assign(x,{name,type:draft.type,text:draft.text,bpm:draft.bpm});editId=null;draft={name:'',type:'chords',text:'',bpm:70};save();renderPlay();return}
+    const id='my'+Date.now().toString(36);mySongs.unshift({id,name,type:draft.type,text:draft.text,bpm:draft.bpm||70});draft={name:'',type:'chords',text:'',bpm:70};playQ='';openSong(id)};
+}
+function pickCourse(c){setCourse(c);save();render();window.scrollTo({top:0})}
+function renderHome(){
+  $('wrap').classList.add('home');
+  const card=c=>{const C=COURSES[c],n=C.lessons.length,d=C.lessons.filter(l=>progress[l.id]).length,p=Math.min(n-1,+pos[c]||0),started=d>0||p>0;
+    const prev=c==='notes'?`<div class="chips">${[N('C',0),N('C',2),N('E',0),N('E',1),N('E',3)].map(x=>`<div class="chip">${noteLabel(x)}</div>`).join('')}</div>`
+      :`<div class="diagrams">${['C','Am','F','G'].map(x=>`<figure>${chordSVG(x)}<figcaption>${x}</figcaption></figure>`).join('')}</div>`;
+    return `<section class="course"><div class="cicon" aria-hidden="true">${C.icon}</div><h3>${C.name}</h3><p>${C.desc}</p>${prev}
+      <div class="cmeta"><div class="prog"><i style="width:${d/n*100}%"></i></div><span>${d}/${n} שיעורים</span></div>
+      <button class="btn" data-c="${c}">${started?`המשך — שיעור ${p+1}: ${C.lessons[p].title}`:'התחל את הקורס ←'}</button></section>`};
+  $('page').innerHTML=`<div class="eyebrow">ברוכים הבאים</div><h2>מה רוצים ללמוד?</h2>
+   <div class="body"><p>בחרו מסלול. בשני הקורסים מתחילים מאפס — היכרות עם הכלי וכיוון — והאפליקציה מקשיבה לכם ומאשרת כל תרגיל. אפשר לעבור בין הקורסים בכל רגע, וההתקדמות נשמרת בכל אחד מהם.</p></div>
+   <div class="courses">${card('notes')}${card('chords')}</div>
+   <section class="course playcard ${playOpen()?'':'locked'}"><div class="cicon" aria-hidden="true">${playOpen()?'▶':'🔒'}</div>
+     <div style="min-width:0"><h3>מתחילים לנגן</h3><p>${playOpen()?'כותבים שם של שיר, לומדים את התווים או האקורדים שלו שלב אחרי שלב, ובסוף מנגנים את כל השיר.':'נפתח כשמסיימים את קורס התווים או את קורס האקורדים. אחרי זה: כותבים שם של שיר ולומדים לנגן אותו מההתחלה ועד הסוף.'}</p></div>
+     ${playOpen()?`<button class="btn" id="goPlay">לשירים ←</button>`:`<button class="linkbtn" id="peek">רוצים להציץ? פתחו בכל זאת</button>`}</section>`;
+  $('page').querySelectorAll('.course .btn[data-c]').forEach(b=>b.onclick=()=>pickCourse(b.dataset.c));
+  if($('goPlay'))$('goPlay').onclick=openPlay;if($('peek'))$('peek').onclick=()=>{playEarly=true;openPlay()};
+}
+function render(){
+  if(!course){renderHome();return}
+  if(course==='play'){renderPlay();return}
+  $('wrap').classList.remove('home');
+  const l=LESSONS[cur];renderToc();
+  const p=$('page');
+  p.innerHTML=`<div class="eyebrow">${l.ch} · ${course.startsWith('song:')?'שלב':'שיעור'} ${cur+1} מתוך ${LESSONS.length}</div><h2>${l.title}</h2>
+   <div class="body">${l.body}</div>
+   ${l.chords&&l.ex.type!=='chord'&&l.ex.type!=='changes'&&l.ex.type!=='song'?`<div class="diagrams" style="margin-top:8px">${l.chords.map(c=>`<figure>${chordSVG(c)}<figcaption>${c}</figcaption></figure>`).join('')}</div>`:''}
+   <section class="ex"><h3>תרגיל: ${l.ex.title}</h3><div>${l.ex.desc}</div><div class="row demorow"><button class="btn ghost sm" id="demoBtn">🔊 השמע איך זה נשמע</button><span class="demohint" id="demoHint"></span></div><div class="area" style="margin-top:14px"></div>
+     <div class="status"></div><div class="row ctl"></div>
+     ${progress[l.id]?`<div style="margin-top:6px;color:var(--muted)">כבר השלמתם: <span class="stars">${starStr(progress[l.id])}</span></div>`:''}</section>
+   <div class="pager"><button class="btn ghost" id="prev" ${cur===0?'disabled':''}>→ הקודם</button>
+     <button class="btn ghost" id="skip">סמן כבוצע</button>
+     <button class="btn ghost" id="next" ${cur===LESSONS.length-1?'disabled':''}>הבא ←</button></div>`;
+  $('demoBtn').onclick=()=>DEMO.on?demoStop():demoPlay(l,p.querySelector('.ex'));
+  $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+  $('skip').onclick=()=>{complete(cur,progress[l.id]||1);render()};
+  EXS[l.ex.type](l.ex,p.querySelector('.ex'),cur);
+}
+$('homeBtn').onclick=home;$('switchBtn').onclick=back;$('switchBtn2').onclick=back;
+$('btnSaveFile').onclick=()=>FS?pickSaveFile():downloadFile();
+$('btnLoad').onclick=()=>$('loadInput').click();
+$('loadInput').onchange=e=>{const f=e.target.files[0];if(f)loadFromFile(f);e.target.value=''};
+$('btnReconnect').onclick=reconnectFile;
+save();render();
+(async()=>{if(!FS)return;const h=await kv('handle');if(!h)return;fileH=h;
+  try{const q=await h.queryPermission({mode:'readwrite'});if(q==='granted'){const d=JSON.parse(await (await h.getFile()).text()||'{}');try{mergeIn(d)}catch(e){}fileState='ok';save();render()}else{fileState='need';updateSaveBar()}}
+  catch(e){fileState='need';updateSaveBar()}})();
+
+/* ===================== phone app (PWA) ===================== */
+let wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&A.on)keepAwake();if(document.visibilityState==='visible'&&A.ctx&&A.ctx.state==='suspended')A.ctx.resume().catch(()=>{})});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+(()=>{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let dismissed=false;try{dismissed=localStorage.getItem('uke-install-x')==='1'}catch(e){}
+  if(standalone||dismissed||location.protocol!=='https:')return;
+  const bar=$('installBar'),txt=$('installTxt'),btn=$('installBtn');
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('installX').onclick=()=>{bar.hidden=true;try{localStorage.setItem('uke-install-x','1')}catch(e){}};
+  if(ios&&/mobile/i.test(navigator.userAgent)){txt.innerHTML='<b>להתקנה כאפליקציה:</b> לחצו על כפתור השיתוף <b>⬆︎</b> בספארי ואז <b>"הוסף למסך הבית"</b>.';bar.hidden=false}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();txt.innerHTML='<b>אפשר להתקין את החוברת כאפליקציה בטלפון</b> — עם אייקון, מסך מלא ובלי אינטרנט.';btn.hidden=false;bar.hidden=false;
+    btn.onclick=async()=>{e.prompt();try{await e.userChoice}catch(_){}bar.hidden=true}});
+})();
+</script>
+</body>
+</html>

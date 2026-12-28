@@ -46,7 +46,7 @@ header h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:8
 #home h2{font-size:20px;margin:0 0 12px}
 .newf{display:flex;gap:8px;margin-bottom:12px}
 #folders{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-#folders button{width:100%;text-align:start;display:flex;gap:10px;align-items:center;background:var(--soft);color:var(--ink)}
+#folders .fb{width:100%;text-align:start;display:flex;gap:10px;align-items:center;background:var(--soft);color:var(--ink)}
 #folders .n{margin-inline-start:auto;font-size:13px;opacity:.7}
 .fi{width:20px;height:16px;flex:none}
 .empty{color:var(--mut);padding:12px 0;margin:0}
@@ -224,6 +224,23 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 .msg .mt{display:block;font-size:11px;opacity:.7;margin-top:2px}
 .msg .mn{display:block;font-size:12px;font-weight:700;margin-bottom:2px}
 .day{align-self:center;font-size:12px;color:var(--mut);margin:6px 0}
+#pbtn{margin:0 12px 0;align-self:stretch}
+#pform{display:none;padding:12px;border-top:1px solid var(--line);gap:10px;background:var(--soft)}
+#pform.on{display:grid}
+#pform label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+#pform input[type=text],#pform textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;width:100%}
+#pform textarea{min-height:64px;resize:vertical}
+.mins{display:flex;gap:6px;flex-wrap:wrap;direction:rtl}
+.mins button{min-width:52px;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.mins button.sel{background:var(--ink);color:var(--bg)}
+.mins input{width:80px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink);font-size:16px}
+.pcard{max-width:85%;border-radius:14px;padding:10px 14px;background:var(--soft);border-inline-start:5px solid var(--red);align-self:flex-end}
+.pcard.me{align-self:flex-start;background:light-dark(#e8efff,#1b2740);border-inline-start-color:var(--acc)}
+.pcard .ph{font-weight:800;margin-bottom:4px}
+.pcard dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.pcard dt{color:var(--mut);font-size:13px}
+.pcard dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pcard .mt{display:block;font-size:11px;opacity:.7;margin-top:4px}
 #cform{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 #ctext{flex:1;min-height:44px;max-height:120px;border:1px solid var(--line);border-radius:22px;padding:10px 14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:none}
 #cform button{border-radius:22px}
@@ -232,6 +249,15 @@ details.ed summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;a
 <div class="wrap">
 <div class="ch"><h3 id="cht">💬 צ'אט עומר וניב</h3><button class="ghost" id="cx">סגור</button></div>
 <div id="msgs" aria-live="polite"></div>
+<button class="ghost" id="pbtn" type="button">📝 דיווח אימון</button>
+<form id="pform">
+<label>על מה התאמנתי<input type="text" id="pwhat" list="pwlist" placeholder="למשל: גרוב רוק בסיסי, פיל של טומים" maxlength="200"></label>
+<datalist id="pwlist"></datalist>
+<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">כמה זמן (דקות)</div>
+<div class="mins" id="pmins"></div></div>
+<label>הערות<textarea id="pnotes" placeholder="מה הלך טוב, מה היה קשה, איזה טמפו…" maxlength="1000"></textarea></label>
+<div style="display:flex;gap:8px"><button class="btn" style="flex:1">שלח דיווח</button><button type="button" class="ghost" id="pcancel">ביטול</button></div>
+</form>
 <form id="cform"><textarea id="ctext" rows="1" placeholder="כתוב הודעה…" aria-label="הודעה"></textarea><button class="btn" id="csend">שלח</button></form>
 </div></div>
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lt">
@@ -278,11 +304,13 @@ $('back').onclick=()=>{cur=null;showList=true;history.replaceState(null,'',locat
 function drawFolders(){
   const ul=$('folders');ul.textContent='';
   for(const f of folders){
-    const li=document.createElement('li'),b=document.createElement('button');
+    const li=document.createElement('li'),b=document.createElement('button');b.className='fb';
     b.innerHTML=icon;const s=document.createElement('span');s.textContent=f.name;b.append(s);
     const n=document.createElement('span');n.className='n';n.textContent=files.filter(x=>x.folder_id===f.id).length+sheets.filter(x=>x.folder_id===f.id).length;b.append(n);
     b.onclick=()=>openFolder(f.id);
-    li.append(b);ul.append(li);
+    li.style.display='flex';li.style.gap='6px';b.style.flex='1';li.append(b);
+    if(user){const d=document.createElement('button');d.className='del';d.textContent='🗑 מחק';d.style.minHeight='44px';d.style.flex='none';d.setAttribute('aria-label','מחק את התיקייה '+f.name);sure(d,()=>delFolder(f.id));li.append(d)}
+    ul.append(li);
   }
   $('nofold').hidden=folders.length>0;
 }
@@ -547,7 +575,17 @@ let chatUser=null;
     for(const m of msgs){
       const d=new Date(m.created_at),dk=d.toDateString();
       if(dk!==lastDay){lastDay=dk;const h=document.createElement('div');h.className='day';h.textContent=fmtD(d);box.append(h)}
-      const me=m.sender===user.id,el=document.createElement('div');el.className='msg'+(me?' me':'');
+      const me=m.sender===user.id;let pr=null;
+      if(m.text.startsWith('{"kind":"practice"'))try{pr=JSON.parse(m.text)}catch(e){}
+      if(pr){
+        const el=document.createElement('div');el.className='pcard'+(me?' me':'');
+        const h=document.createElement('div');h.className='ph';h.textContent='📝 דיווח אימון — '+m.name;el.append(h);
+        const dl=document.createElement('dl');
+        const row=(k,v)=>{if(!v)return;const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd)};
+        row('התאמנתי על',pr.what);row('זמן',pr.minutes?pr.minutes+' דקות':'');row('הערות',pr.notes);
+        el.append(dl);const t=document.createElement('span');t.className='mt';t.textContent=fmtT(d);el.append(t);box.append(el);continue;
+      }
+      const el=document.createElement('div');el.className='msg'+(me?' me':'');
       if(!me){const n=document.createElement('span');n.className='mn';n.textContent=m.name;el.append(n)}
       el.append(document.createTextNode(m.text));
       const t=document.createElement('span');t.className='mt';t.textContent=fmtT(d);el.append(t);
@@ -584,6 +622,26 @@ let chatUser=null;
     $('ctext').value='';$('ctext').style.height='auto';add(data);$('ctext').focus();
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchAll()});
+  // practice report
+  let pmin=0;
+  $('pmins').innerHTML=[10,15,20,30,45,60].map(n=>`<button type="button" data-m="${n}">${n}</button>`).join('')+'<input type="number" id="pother" min="1" max="600" placeholder="אחר" aria-label="מספר דקות אחר">';
+  const selMin=()=>$('pmins').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.m===pmin));
+  $('pmins').onclick=e=>{const m=+e.target.dataset.m;if(m){pmin=m;$('pother').value='';selMin()}};
+  $('pmins').addEventListener('input',e=>{if(e.target.id==='pother'){pmin=+e.target.value||0;selMin()}});
+  $('pbtn').onclick=()=>{
+    const on=!$('pform').classList.contains('on');$('pform').classList.toggle('on',on);
+    if(on){$('pwlist').innerHTML='';[...new Set([...sheets.map(s=>s.data.title).filter(Boolean),...folders.map(f=>f.name)])].slice(0,40).forEach(t=>{const o=document.createElement('option');o.value=t;$('pwlist').append(o)});$('pwhat').focus()}
+  };
+  $('pcancel').onclick=()=>$('pform').classList.remove('on');
+  $('pform').onsubmit=async e=>{
+    e.preventDefault();if(!user)return;
+    const what=$('pwhat').value.trim(),notes=$('pnotes').value.trim();
+    if(!what&&!pmin&&!notes){$('pwhat').focus();return}
+    const text=JSON.stringify({kind:'practice',what,minutes:pmin||0,notes});
+    const {data,error}=await sb.from('messages').insert({name:nameOf(user),text}).select().single();
+    if(error){st('הדיווח לא נשלח: '+error.message);return}
+    $('pwhat').value='';$('pnotes').value='';$('pother').value='';pmin=0;selMin();$('pform').classList.remove('on');add(data);
+  };
 }
 
 // ---- metronome ----
@@ -694,14 +752,17 @@ async function delFile(it){
   if(error)st('המחיקה נכשלה: '+error.message);
   load();
 }
-sure($('delf'),async()=>{
-  const id=cur;if(!id)return;
+async function delFolder(id){
+  if(!id)return;
+  if(playing&&sheets.some(s=>s.id===playing&&s.folder_id===id))stopPlay();
   const paths=files.filter(x=>x.folder_id===id).map(x=>x.path);
   if(paths.length)await sb.storage.from(BUCKET).remove(paths);
   const {error}=await sb.from('folders').delete().eq('id',id);
   if(error){st('המחיקה נכשלה: '+error.message);return}
-  cur=null;history.replaceState(null,'',location.pathname);load();
-});
+  if(cur===id){cur=null;showList=true;history.replaceState(null,'',location.pathname)}
+  load();
+}
+sure($('delf'),()=>delFolder(cur));
 $('nf').onsubmit=async e=>{
   e.preventDefault();const n=$('fname').value.trim();if(!n)return;
   const {data,error}=await sb.from('folders').insert({name:n}).select().single();
